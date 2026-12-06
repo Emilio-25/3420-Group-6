@@ -17,6 +17,9 @@ $auth = currentUser();
         <nav>
             <a href="matches.php">Matches</a>
             <a href="stats.php">Stats</a>
+            <?php if ($auth): ?>
+                <a href="lookup.php">Player Lookup</a>
+            <?php endif; ?>
             <a href="community.php">Community</a>
             <?php if (currentRole() === 'user'): ?>
                 <a href="profile.php">Profile</a>

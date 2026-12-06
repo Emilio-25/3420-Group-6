@@ -7,12 +7,11 @@ $userId = currentUserId();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $email = trim($_POST['email'] ?? '');
-    $gameName = trim($_POST['riot_game_name'] ?? '');
-    $tag = trim($_POST['riot_tag_line'] ?? '');
 
     try {
-        $stmt = db()->prepare('UPDATE `User` SET Username=?, Email=?, RiotGameName=?, RiotTagLine=? WHERE UserID=?');
-        $stmt->execute([$username, $email, $gameName ?: null, $tag ?: null, $userId]);
+        // Riot ID is managed on stats.php so it always matches the PUUID from the Riot API.
+        $stmt = db()->prepare('UPDATE `User` SET Username=?, Email=? WHERE UserID=?');
+        $stmt->execute([$username, $email, $userId]);
         $_SESSION['auth']['display'] = $username;
         $_SESSION['auth']['email'] = $email;
         $message = 'Profile updated successfully.';
@@ -21,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$user = oneRow('SELECT UserID, Username, Email, CreationDate, RiotGameName, RiotTagLine FROM `User` WHERE UserID=?', [$userId]);
+$user = oneRow('SELECT UserID, Username, Email, CreationDate, RiotGameName, RiotTagLine, PUUID FROM `User` WHERE UserID=?', [$userId]);
 require __DIR__ . '/../src/partials/header.php';
 ?>
 <h1>My Profile</h1>
@@ -33,12 +32,17 @@ require __DIR__ . '/../src/partials/header.php';
         <label>Username<input name="username" value="<?= e($user['Username'] ?? '') ?>" required></label>
         <label>Email<input type="email" name="email" value="<?= e($user['Email'] ?? '') ?>" required></label>
     </div>
-    <div class="form-row">
-        <label>Riot game name<input name="riot_game_name" value="<?= e($user['RiotGameName'] ?? '') ?>"></label>
-        <label>Riot tag line<input name="riot_tag_line" value="<?= e($user['RiotTagLine'] ?? '') ?>"></label>
-    </div>
     <button type="submit">Save Profile</button>
 </form>
+<section class="panel compact-panel">
+    <strong>Riot account:</strong>
+    <?php if (!empty($user['RiotGameName']) && strlen((string)($user['PUUID'] ?? '')) === 78): ?>
+        <?= e($user['RiotGameName']) ?>#<?= e($user['RiotTagLine']) ?>
+    <?php else: ?>
+        Not linked.
+    <?php endif; ?>
+    <a href="stats.php">Link or sync on the Stats page</a>
+</section>
 <section class="panel compact-panel">
     <strong>Account created:</strong> <?= e($user['CreationDate'] ?? '') ?>
 </section>

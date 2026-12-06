@@ -4,7 +4,7 @@ requireLogin();
 
 $userId = currentRole() === 'user' ? currentUserId() : (int)($_GET['user_id'] ?? 1);
 $start = $_GET['start_date'] ?? '2026-10-01 00:00:00';
-$end = $_GET['end_date'] ?? '2026-10-31 23:59:59';
+$end = $_GET['end_date'] ?? date('Y-m-d H:i:s');
 
 $rows = allRows(
     'SELECT ps.Champion,

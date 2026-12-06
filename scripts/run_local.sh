@@ -6,5 +6,7 @@ export STATTRAX_DB_PORT="${STATTRAX_DB_PORT:-3306}"
 export STATTRAX_DB_NAME="${STATTRAX_DB_NAME:-stattrax}"
 export STATTRAX_DB_USER="${STATTRAX_DB_USER:-root}"
 export STATTRAX_DB_PASS="${STATTRAX_DB_PASS:-}"
+# Riot API key from developer.riotgames.com (dev keys expire every 24h). Do not commit it.
+export STATTRAX_RIOT_API_KEY="${STATTRAX_RIOT_API_KEY:-}"
 
 php -S localhost:8000 -t public

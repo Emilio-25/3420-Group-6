@@ -1244,3 +1244,15 @@ body:not(.home-page) *::-webkit-scrollbar-thumb:hover {
         flex-direction: column;
     }
 }
+
+/* --------------------------------------------------------------------------
+   Riot API integration (stats.php, lookup.php)
+   -------------------------------------------------------------------------- */
+.riot-panel .inline-actions form { display: inline-block; }
+.metric-tile small { display: block; margin-top: 4px; color: #5b676c; font-size: .85rem; }
+.riot-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: .8rem; }
+.riot-win { background: #e3f6e8; color: #1d6b34; }
+.riot-loss { background: #fde8e8; color: #9a2f2f; }
+.riot-remake { background: #fff4d6; color: #8a6200; }
+.riot-legal { color: #7a868b; font-size: .75rem; margin-top: 24px; }
+@media print { .riot-legal { display: none; } }

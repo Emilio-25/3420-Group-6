@@ -26,7 +26,9 @@ CREATE TABLE `User` (
     CreationDate DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PUUID VARCHAR(100) UNIQUE NULL,
     RiotGameName VARCHAR(100) NULL,
-    RiotTagLine VARCHAR(20) NULL
+    RiotTagLine VARCHAR(20) NULL,
+    RiotPlatform VARCHAR(10) NOT NULL DEFAULT 'na1',
+    RiotLastSyncedAt DATETIME NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE `Admin` (
@@ -39,10 +41,15 @@ CREATE TABLE `Admin` (
 
 CREATE TABLE `Match` (
     MatchID INT AUTO_INCREMENT PRIMARY KEY,
+    RiotMatchID VARCHAR(30) NULL,
     GameMode VARCHAR(50) NOT NULL,
+    QueueID INT NULL,
     PlayedAt DATETIME NOT NULL,
     Duration INT NOT NULL,
-    Result VARCHAR(20) NULL
+    Result VARCHAR(20) NULL,
+    -- Riot match IDs look like 'NA1_5123456789'; UNIQUE so users who played
+    -- the same game share one row. NULL for hand-entered demo matches.
+    CONSTRAINT uq_match_riot UNIQUE (RiotMatchID)
 ) ENGINE=InnoDB;
 
 CREATE TABLE `Media` (

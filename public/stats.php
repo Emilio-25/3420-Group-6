@@ -1,13 +1,47 @@
 <?php
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/../src/riot.php';
 requireLogin();
 $pageTitle = 'Player Statistics';
 
 $userId = currentRole() === 'user' ? currentUserId() : (int)($_REQUEST['user_id'] ?? 1);
+// End defaults to "now" so matches synced from the Riot API show up alongside the demo data.
 $start = $_REQUEST['start_date'] ?? '2026-10-01 00:00:00';
-$end = $_REQUEST['end_date'] ?? '2026-10-31 23:59:59';
+$end = $_REQUEST['end_date'] ?? date('Y-m-d H:i:s');
 $summary = [];
 $grouped = [];
+
+// ---- Riot account (player role only) ----
+$riotUser = null;
+$riotLinked = false;
+$ranks = [];
+$rankError = null;
+
+if (currentRole() === 'user') {
+    try {
+        $riotUser = oneRow(
+            'SELECT PUUID, RiotGameName, RiotTagLine, RiotPlatform, RiotLastSyncedAt FROM `User` WHERE UserID = ?',
+            [$userId]
+        );
+        $riotLinked = hasRealPuuid($riotUser['PUUID'] ?? null);
+    } catch (Throwable $e) {
+        $rankError = 'Riot columns missing. Run database/05_riot_upgrade.sql.';
+    }
+
+    if ($riotLinked) {
+        $cache = $_SESSION['riot_rank_cache'] ?? null;
+        if ($cache && $cache['puuid'] === $riotUser['PUUID'] && time() - $cache['at'] < RIOT_RANK_CACHE_TTL) {
+            $ranks = $cache['data'];
+        } else {
+            try {
+                $ranks = riotClient($riotUser['RiotPlatform'])->getRankedEntries($riotUser['PUUID']);
+                $_SESSION['riot_rank_cache'] = ['puuid' => $riotUser['PUUID'], 'at' => time(), 'data' => $ranks];
+            } catch (RiotApiException $e) {
+                $rankError = $e->getMessage();
+            }
+        }
+    }
+}
 
 try {
     $summary = callProcedure('CALL GetPlayerStatistics(?, ?, ?)', [$userId, $start, $end]);
@@ -34,6 +68,69 @@ $exportQuery = http_build_query(['user_id' => $userId, 'start_date' => $start, '
 require __DIR__ . '/../src/partials/header.php';
 ?>
 <h1>Player Analytics</h1>
+
+<?php if (currentRole() === 'user'): ?>
+<?= riotRenderFlashes() ?>
+<section class="panel no-print riot-panel">
+    <div class="report-heading">
+        <div><span class="section-kicker">RIOT API</span><h2>League of Legends Account</h2></div>
+        <?php if ($riotLinked): ?>
+        <div class="inline-actions">
+            <form method="post" action="riot_actions.php">
+                <?= riotCsrfField() ?><input type="hidden" name="action" value="sync">
+                <button type="submit">Sync Recent Matches</button>
+            </form>
+            <form method="post" action="riot_actions.php" onsubmit="return confirm('Unlink this Riot account? Saved matches are kept.');">
+                <?= riotCsrfField() ?><input type="hidden" name="action" value="unlink">
+                <button type="submit" class="danger">Unlink</button>
+            </form>
+        </div>
+        <?php endif; ?>
+    </div>
+
+    <?php if (!$riotLinked): ?>
+        <p>Link your Riot ID to import your real match history into StatTrax.</p>
+        <form method="post" action="riot_actions.php">
+            <?= riotCsrfField() ?>
+            <input type="hidden" name="action" value="link">
+            <div class="form-row">
+                <label>Riot ID
+                    <input name="riot_id" placeholder="GameName#TAG" maxlength="40" required
+                           value="<?= e(!empty($riotUser['RiotGameName']) ? $riotUser['RiotGameName'] . '#' . ($riotUser['RiotTagLine'] ?? '') : '') ?>">
+                </label>
+                <label>Server
+                    <select name="platform"><?= riotPlatformOptions($riotUser['RiotPlatform'] ?? 'na1') ?></select>
+                </label>
+            </div>
+            <button type="submit">Link &amp; Import Matches</button>
+        </form>
+        <?php if ($rankError): ?><div class="notice error"><?= e($rankError) ?></div><?php endif; ?>
+    <?php else: ?>
+        <div class="metric-grid">
+            <div class="metric-tile"><span>Riot ID</span><strong><?= e($riotUser['RiotGameName']) ?>#<?= e($riotUser['RiotTagLine']) ?></strong></div>
+            <div class="metric-tile"><span>Server</span><strong><?= e(riotPlatformLabel($riotUser['RiotPlatform'])) ?></strong></div>
+            <?php if ($rankError): ?>
+                <div class="metric-tile"><span>Rank</span><strong>Unavailable</strong></div>
+            <?php else:
+                $shown = 0;
+                foreach ($ranks as $r):
+                    if (!isset(riotQueueLabels()[$r['queueType']])) continue;
+                    $shown++; ?>
+                <div class="metric-tile">
+                    <span><?= e(riotQueueLabels()[$r['queueType']]) ?></span>
+                    <strong><?= e($r['tier']) ?> <?= e($r['rank']) ?></strong>
+                    <small><?= (int)$r['leaguePoints'] ?> LP · <?= (int)$r['wins'] ?>W <?= (int)$r['losses'] ?>L</small>
+                </div>
+            <?php endforeach; if ($shown === 0): ?>
+                <div class="metric-tile"><span>Rank</span><strong>Unranked</strong></div>
+            <?php endif; endif; ?>
+            <div class="metric-tile"><span>Last Sync</span><strong><?= $riotUser['RiotLastSyncedAt'] ? e(date('M j, g:i A', strtotime($riotUser['RiotLastSyncedAt']))) : 'Never' ?></strong></div>
+        </div>
+        <?php if ($rankError): ?><div class="notice error"><?= e($rankError) ?></div><?php endif; ?>
+    <?php endif; ?>
+</section>
+<?php endif; ?>
+
 <form method="get" class="panel no-print">
     <div class="form-row">
         <?php if (currentRole() === 'admin'): ?>
@@ -74,4 +171,5 @@ require __DIR__ . '/../src/partials/header.php';
         </tbody>
     </table></div>
 </section>
+<p class="riot-legal">StatTrax isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
 <?php require __DIR__ . '/../src/partials/footer.php'; ?>
