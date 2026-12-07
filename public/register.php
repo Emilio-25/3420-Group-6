@@ -113,31 +113,28 @@ require __DIR__ . '/../src/partials/header.php';
             >
         </label>
 
-        <label for="password">Password
-            <input
-                id="password"
-                type="password"
-                name="password"
-                minlength="8"
-                autocomplete="new-password"
-                required
-            >
-        </label>
+        <?php
+        $passwordField = [
+            'id' => 'password',
+            'label' => 'Password',
+            'autocomplete' => 'new-password',
+            'minimum' => 8,
+        ];
+        require __DIR__ . '/../src/partials/auth_password.php';
+        ?>
 
-        <label for="confirm_password">Confirm password
-            <input
-                id="confirm_password"
-                type="password"
-                name="confirm_password"
-                minlength="8"
-                autocomplete="new-password"
-                required
-            >
-        </label>
+        <?php
+        $passwordField = [
+            'id' => 'confirm_password',
+            'label' => 'Confirm password',
+            'autocomplete' => 'new-password',
+            'minimum' => 8,
+            'hint' => 'Press Enter to create your account.',
+        ];
+        require __DIR__ . '/../src/partials/auth_password.php';
+        ?>
 
-        <?php if ($error): ?>
-            <div class="notice error" role="alert"><?= e($error) ?></div>
-        <?php endif; ?>
+        <?php require __DIR__ . '/../src/partials/auth_feedback.php'; ?>
 
         <button type="submit">Create Player Account</button>
 

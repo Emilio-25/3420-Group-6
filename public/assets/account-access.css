@@ -34,3 +34,32 @@ body.auth-page .auth-panel h1 {
     background: linear-gradient(135deg, #a788ff, #7657df) !important;
     color: #080511 !important;
 }
+
+.auth-password {
+    display: grid;
+    gap: 5px;
+}
+
+.auth-password-controls {
+    display: flex;
+    gap: 8px;
+}
+
+.auth-password-controls input { flex: 1; min-width: 0; }
+
+.auth-password-toggle[hidden] { display: none; }
+
+body.auth-page .auth-password-toggle {
+    padding-inline: 10px;
+    flex: 0 1 auto;
+    color: #e9f7ff;
+    background: #162b3d;
+    text-align: center;
+    text-transform: none;
+}
+
+.auth-keyboard-hint {
+    display: block;
+    color: #a9bdcd;
+    font-size: .8rem;
+}

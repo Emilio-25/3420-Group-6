@@ -75,19 +75,17 @@ require __DIR__ . '/../src/partials/header.php';
             >
         </label>
 
-        <label for="password">Password
-            <input
-                id="password"
-                type="password"
-                name="password"
-                autocomplete="current-password"
-                required
-            >
-        </label>
+        <?php
+        $passwordField = [
+            'id' => 'password',
+            'label' => 'Password',
+            'autocomplete' => 'current-password',
+            'hint' => 'Press Enter to sign in.',
+        ];
+        require __DIR__ . '/../src/partials/auth_password.php';
+        ?>
 
-        <?php if ($error): ?>
-            <div class="notice error" role="alert"><?= e($error) ?></div>
-        <?php endif; ?>
+        <?php require __DIR__ . '/../src/partials/auth_feedback.php'; ?>
 
         <button type="submit" class="admin-login-button">Administrator Login</button>
 

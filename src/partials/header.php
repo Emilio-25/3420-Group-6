@@ -14,6 +14,7 @@ $pageStyles = ['style.css', ...($pageStyles ?? [])];
     <?php endforeach; ?>
 </head>
 <body class="<?= e($bodyClass ?? '') ?>">
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="site-header">
     <div class="wrap header-inner<?= $auth ? '' : ' guest-header-inner' ?>">
         <a class="brand" href="<?= e(homePath(currentRole())) ?>">StatTrax</a>
@@ -40,4 +41,4 @@ $pageStyles = ['style.css', ...($pageStyles ?? [])];
         </div>
     </div>
 </header>
-<main class="wrap">
+<main class="wrap" id="main-content" tabindex="-1">

@@ -10,3 +10,6 @@
 
 .riot-key-display input { font-family: ui-monospace, monospace; }
 .riot-key-display .notice { grid-column: 1 / -1; margin: 0; }
+
+.riot-connection-test { margin-bottom: 20px; }
+.riot-connection-test small { color: var(--muted); }

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../src/riot/RiotKeyStore.php';
+require_once __DIR__ . '/../src/riot/RiotApiClient.php';
 requireRole('admin');
 
 $pageStyles = ['admin-settings.css'];
@@ -33,6 +34,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$validToken) {
         http_response_code(403);
         $error = 'Your session expired. Refresh the page and try again.';
+    } elseif ($action === 'test') {
+        $key = riotApiKey();
+        if ($key === '') {
+            flashMessage('riot_key_settings', 'error', 'No Riot API key is configured.');
+        } elseif (!function_exists('curl_init')) {
+            flashMessage('riot_key_settings', 'error', 'The server needs PHP cURL to reach Riot.');
+        } else {
+            try {
+                (new RiotApiClient($key, 'na1', 0))->checkConnection();
+                flashMessage('riot_key_settings', 'status', 'Connection successful. Riot accepted the saved key on North America.');
+            } catch (RiotApiException $exception) {
+                $testMessage = match ($exception->status) {
+                    401, 403 => 'Riot rejected the saved key. It may be invalid or expired.',
+                    429 => 'Riot rate-limited the connection test. Try again later.',
+                    0 => 'The server could not reach Riot. Check the outbound connection and try again.',
+                    default => 'Riot returned an unexpected response (HTTP ' . $exception->status . ').',
+                };
+                flashMessage('riot_key_settings', 'error', $testMessage);
+            }
+        }
+        header('Location: admin_settings.php#riot-api', true, 303);
+        exit;
     } elseif ($action === 'save') {
         try {
             $key = $_POST['riot_api_key'] ?? '';
@@ -70,6 +93,13 @@ require __DIR__ . '/../src/partials/header.php';
             <button id="toggle-riot-key" type="button" aria-controls="current-riot-key" hidden>Reveal</button>
             <p id="riot-key-error" class="notice error" role="alert" hidden></p>
         </div>
+        <form method="post" action="admin_settings.php#riot-api" class="riot-connection-test">
+            <?= formTokenField('riot_key_settings') ?>
+            <div class="inline-actions">
+                <button type="submit" name="action" value="test" aria-describedby="riot-test-help">Test connection</button>
+                <small id="riot-test-help">Checks the saved key on North America.</small>
+            </div>
+        </form>
     <?php else: ?>
         <p>No Riot API key is configured.</p>
     <?php endif; ?>

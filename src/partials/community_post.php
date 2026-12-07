@@ -78,8 +78,8 @@ preg_match('/\A./us', $post['Username'], $initial);
         <?php else: ?>
             <span><?= e($post['LikeCount']) ?> likes</span>
         <?php endif; ?>
-        <details class="community-replies"<?= $selectedPost === $postId ? ' open' : '' ?>>
-            <summary>Comments · <?= e($post['CommentCount']) ?></summary>
+        <details class="community-replies"<?= $selectedPost === $postId || $visibility === 'hidden-comments' ? ' open' : '' ?>>
+            <summary><?= $visibility === 'hidden-comments' ? 'Hidden comments' : 'Comments' ?> · <?= e($post['CommentCount']) ?></summary>
             <?php if ((int) $post['CommentCount'] > count($replies)): ?>
                 <a href="<?= e(communityUrl($feedQuery + ['post' => $postId]) . '#post-' . $postId) ?>">Show all comments</a>
             <?php endif; ?>

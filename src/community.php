@@ -6,6 +6,17 @@ const COMMUNITY_FILTER_LABELS = [
     'attachments' => 'Attachments',
 ];
 
+const COMMUNITY_VISIBILITY_LABELS = [
+    'all' => 'Visible & hidden',
+    'hidden-posts' => 'Hidden posts',
+    'hidden-comments' => 'Hidden comments',
+];
+
+function communityVisibility(mixed $value, bool $canModerate): string
+{
+    return $canModerate && is_string($value) && isset(COMMUNITY_VISIBILITY_LABELS[$value]) ? $value : 'all';
+}
+
 function communityUrl(array $query = []): string
 {
     return 'community.php' . ($query ? '?' . http_build_query($query) : '');
@@ -72,11 +83,17 @@ function updateCommunityCaption(int $userId, int $postId, string $caption): void
     }
 }
 
-function communityFeedPage(?int $userId, int $before, int $selectedPost, bool $myPosts, string $filter, bool $includeHidden): array
+function communityFeedPage(?int $userId, int $before, int $selectedPost, bool $myPosts, string $filter, bool $includeHidden, string $visibility = 'all'): array
 {
     $comments = [];
     $nextBefore = null;
     $filters = $includeHidden ? [] : ['p.DeletedByAdminID IS NULL'];
+    $visibility = communityVisibility($visibility, $includeHidden);
+    if ($visibility === 'hidden-posts') {
+        $filters[] = 'p.DeletedByAdminID IS NOT NULL';
+    } elseif ($visibility === 'hidden-comments') {
+        $filters[] = 'EXISTS (SELECT 1 FROM `Comment` c WHERE c.MediaID = p.MediaID AND c.HiddenByAdminID IS NOT NULL)';
+    }
     $params = [$userId];
     if ($myPosts) {
         $filters[] = 'p.UserID = ?';
@@ -116,7 +133,11 @@ function communityFeedPage(?int $userId, int $before, int $selectedPost, bool $m
             $post['CommentCount'] = $engagement[$post['MediaID']]['CommentCount'] ?? 0;
         }
         unset($post);
-        $visibleReplies = $includeHidden ? '' : ' AND c.HiddenByAdminID IS NULL';
+        $visibleReplies = match (true) {
+            $visibility === 'hidden-comments' => ' AND c.HiddenByAdminID IS NOT NULL',
+            !$includeHidden => ' AND c.HiddenByAdminID IS NULL',
+            default => '',
+        };
         $replies = allRows(
             "SELECT * FROM (
                  SELECT c.MediaID, c.CommentID, c.CommentText, c.CreationDate, c.HiddenByAdminID, u.Username,

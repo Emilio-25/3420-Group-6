@@ -9,6 +9,7 @@ $pageTitle = 'Community';
 
 $userId = currentUserId();
 $canModerate = currentRole() === 'admin';
+$visibility = communityVisibility($_GET['visibility'] ?? null, $canModerate);
 $before = max(0, (int) ($_GET['before'] ?? 0));
 $selectedPost = max(0, (int) ($_GET['post'] ?? 0));
 $editPost = max(0, (int) ($_GET['edit'] ?? 0));
@@ -17,7 +18,8 @@ $filter = $_GET['type'] ?? 'all';
 $filter = is_string($filter) && isset(COMMUNITY_FILTER_LABELS[$filter]) ? $filter : 'all';
 $scopeQuery = $myPosts ? ['view' => 'mine'] : [];
 $filterQuery = $filter === 'all' ? [] : ['type' => $filter];
-$browseQuery = $scopeQuery + $filterQuery;
+$visibilityQuery = $visibility === 'all' ? [] : ['visibility' => $visibility];
+$browseQuery = $scopeQuery + $filterQuery + $visibilityQuery;
 $feedQuery = $browseQuery + ($before ? ['before' => $before] : []);
 $flash = takeFlashMessages('community')[0] ?? null;
 
@@ -44,7 +46,7 @@ try {
         }
     }
     ['posts' => $posts, 'comments' => $comments, 'nextBefore' => $nextBefore] =
-        communityFeedPage($userId, $before, $selectedPost, $myPosts, $filter, $canModerate);
+        communityFeedPage($userId, $before, $selectedPost, $myPosts, $filter, $canModerate, $visibility);
 } catch (Throwable $error) {
     error_log('[StatTrax Community] ' . $error->getMessage());
     $flash = ['type' => 'error', 'message' => 'Could not load the community feed.'];
@@ -67,9 +69,16 @@ require __DIR__ . '/../src/partials/header.php';
         <?php endif; ?>
         <nav class="community-filters" aria-label="Filter posts by content">
             <?php foreach (COMMUNITY_FILTER_LABELS as $type => $label): ?>
-                <a href="<?= e(communityUrl($scopeQuery + ($type === 'all' ? [] : ['type' => $type]))) ?>"<?= $type === $filter ? ' aria-current="true"' : '' ?>><?= e($label) ?></a>
+                <a href="<?= e(communityUrl($scopeQuery + $visibilityQuery + ($type === 'all' ? [] : ['type' => $type]))) ?>"<?= $type === $filter ? ' aria-current="true"' : '' ?>><?= e($label) ?></a>
             <?php endforeach; ?>
         </nav>
+        <?php if ($canModerate): ?>
+            <nav class="community-filters" aria-label="Moderation visibility">
+                <?php foreach (COMMUNITY_VISIBILITY_LABELS as $mode => $label): ?>
+                    <a href="<?= e(communityUrl($filterQuery + ($mode === 'all' ? [] : ['visibility' => $mode]))) ?>"<?= $mode === $visibility ? ' aria-current="true"' : '' ?>><?= e($label) ?></a>
+                <?php endforeach; ?>
+            </nav>
+        <?php endif; ?>
     </div>
 
     <?php if ($userId): ?>
@@ -112,6 +121,8 @@ require __DIR__ . '/../src/partials/header.php';
             <div class="panel">
                 <p><?= e(match (true) {
                     $filter !== 'all' => 'No posts match this filter.',
+                    $visibility === 'hidden-posts' => 'No hidden posts.',
+                    $visibility === 'hidden-comments' => 'No hidden comments.',
                     $before > 0 => 'No older posts.',
                     $myPosts => 'You haven’t posted yet.',
                     default => 'No posts yet.',

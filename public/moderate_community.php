@@ -30,6 +30,10 @@ if ($reportId) {
     if (is_string($filter) && isset(COMMUNITY_FILTER_LABELS[$filter]) && $filter !== 'all') {
         $query['type'] = $filter;
     }
+    $visibility = communityVisibility($_GET['visibility'] ?? null, true);
+    if ($visibility !== 'all') {
+        $query['visibility'] = $visibility;
+    }
     if (!empty($_GET['post'])) {
         $query['post'] = max(0, (int) $_GET['post']);
     }

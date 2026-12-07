@@ -63,6 +63,12 @@ class RiotApiClient
     // Public endpoints
     // ------------------------------------------------------------------
 
+    /** Use an authenticated endpoint that does not need a player identifier. */
+    public function checkConnection(): void
+    {
+        $this->request($this->platformHost(), '/lol/platform/v3/champion-rotations');
+    }
+
     /** Riot ID (GameName#TAG) -> ['puuid', 'gameName', 'tagLine'] */
     public function getAccountByRiotId(string $gameName, string $tagLine): array
     {
