@@ -15,29 +15,29 @@ $pageStyles = ['style.css', ...($pageStyles ?? [])];
 </head>
 <body class="<?= e($bodyClass ?? '') ?>">
 <header class="site-header">
-    <div class="wrap header-inner">
+    <div class="wrap header-inner<?= $auth ? '' : ' guest-header-inner' ?>">
         <a class="brand" href="<?= e(homePath(currentRole())) ?>">StatTrax</a>
-        <nav aria-label="Main navigation">
-            <a href="matches.php">Matches</a>
-            <?php if (currentRole() === 'user'): ?>
-                <a href="profile.php#stats">Stats</a>
-            <?php else: ?>
-                <a href="stats.php">Stats</a>
-            <?php endif; ?>
-            <?php if ($auth): ?>
+        <?php if ($auth): ?>
+            <nav aria-label="Main navigation">
+                <a href="matches.php">Matches</a>
+                <?php if (currentRole() === 'user'): ?>
+                    <a href="profile.php#stats">Stats</a>
+                <?php else: ?>
+                    <a href="stats.php">Stats</a>
+                <?php endif; ?>
                 <a href="lookup.php">Player Lookup</a>
-            <?php endif; ?>
-            <a href="community.php">Community</a>
-            <?php if (currentRole() === 'admin'): ?>
-                <details class="admin-tools">
-                    <summary>Admin Tools</summary>
-                    <div class="admin-tools-links">
-                        <a href="comments.php">Comments</a>
-                        <a href="reports.php">Reports</a>
-                    </div>
-                </details>
-            <?php endif; ?>
-        </nav>
+                <a href="community.php">Community</a>
+                <?php if (currentRole() === 'admin'): ?>
+                    <details class="admin-tools">
+                        <summary>Admin Tools</summary>
+                        <div class="admin-tools-links">
+                            <a href="comments.php">Comments</a>
+                            <a href="reports.php">Reports</a>
+                        </div>
+                    </details>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
         <div class="account-zone">
             <?php if ($auth): ?>
                 <span class="role-chip <?= e($auth['role']) ?>"><?= e(strtoupper($auth['role'])) ?></span>

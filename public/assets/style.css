@@ -773,3 +773,8 @@ body:not(.home-page) *::-webkit-scrollbar-thumb:hover {
         font-size: .64rem;
     }
 }
+
+.guest-header-inner .account-zone {
+    width: auto;
+    justify-content: flex-end;
+}

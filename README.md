@@ -46,7 +46,7 @@ Then open `http://localhost:8000`.
 - Password: `player123`
 
 ### Administrator
-- Email: `admin@stattrax.local`
+- Username: `admin` (or email `admin@stattrax.local`)
 - Password: `admin123`
 
 ## Main GUI pages

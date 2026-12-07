@@ -12,15 +12,25 @@ $pageTitle = 'StatTrax';
 $bodyClass = 'home-page';
 require __DIR__ . '/../src/partials/header.php';
 ?>
-<section class="game-hero">
-    <div class="hero-grid-glow" aria-hidden="true"></div>
-    <div class="hero-copy">
-        <h1><span>STAT</span>TRAX</h1>
-        <div class="hero-actions">
-            <a class="game-btn primary" href="login.php">Player Login</a>
-            <a class="game-btn secondary" href="register.php">Create Account</a>
-            <a class="game-btn secondary" href="admin_login.php">Admin Login</a>
-        </div>
+<section class="landing-hero" aria-labelledby="landing-title">
+    <div class="landing-intro">
+        <h1 id="landing-title">Stat<span>Trax</span></h1>
+        <p>Match tracking for League of Legends.</p>
     </div>
+
+    <dl class="landing-features">
+        <div>
+            <dt>Match History</dt>
+            <dd>Review imported Riot games and per-match stats.</dd>
+        </div>
+        <div>
+            <dt>Performance Reports</dt>
+            <dd>Filter your games by date and export champion stats.</dd>
+        </div>
+        <div>
+            <dt>Community</dt>
+            <dd>Share matches, screenshots, and clips with other players.</dd>
+        </div>
+    </dl>
 </section>
 <?php require __DIR__ . '/../src/partials/footer.php'; ?>

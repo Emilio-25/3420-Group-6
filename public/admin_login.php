@@ -9,7 +9,8 @@ if (isLoggedIn()) {
 $pageStyles = ['account-access.css'];
 $pageTitle = 'Administrator Login';
 $bodyClass = 'auth-page';
-$email = trim((string)($_POST['email'] ?? ''));
+$identifier = trim((string) ($_POST['identifier'] ?? $_POST['email'] ?? ''));
+$email = strcasecmp($identifier, 'admin') === 0 ? 'admin@stattrax.local' : $identifier;
 $next = basename((string)($_GET['next'] ?? $_POST['next'] ?? homePath('admin')));
 
 if (!preg_match('/^[A-Za-z0-9_-]+\.php$/', $next)) {
@@ -24,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!validFormToken('admin_login', $_POST['csrf_token'] ?? null)) {
         $error = 'Your login session expired. Refresh the page and try again.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
-        $error = 'Enter your administrator email and password.';
+        $error = 'Enter your administrator username or email and password.';
     } else {
         try {
             $row = oneRow(
@@ -62,12 +63,11 @@ require __DIR__ . '/../src/partials/header.php';
 
         <h1 id="auth-heading">Admin Login</h1>
 
-        <label for="email">Administrator email
+        <label for="identifier">Username or email
             <input
-                id="email"
-                type="email"
-                name="email"
-                value="<?= e($email) ?>"
+                id="identifier"
+                name="identifier"
+                value="<?= e($identifier) ?>"
                 autocomplete="username"
                 autocapitalize="none"
                 spellcheck="false"

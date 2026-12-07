@@ -14,7 +14,7 @@ Open `http://localhost:8000`.
 
 ## Demo logins
 - Player: `Joshua` / `player123`
-- Admin: `admin@stattrax.local` / `admin123`
+- Admin: `admin` / `admin123` (email `admin@stattrax.local` also works)
 
 ## Phase 5 features
 - Two login roles with different permissions.

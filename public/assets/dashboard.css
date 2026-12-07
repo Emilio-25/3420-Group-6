@@ -39,82 +39,54 @@
     text-shadow: 0 0 24px rgba(56, 189, 248, .45);
 }
 
-.home-page .site-header nav { gap: 8px; }
-
-.home-page .site-header nav a {
-    padding: 8px 10px;
-    border-radius: 6px;
-    color: #a9b9c9;
-    font-size: .86rem;
-    font-weight: 700;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    transition: .18s ease;
-}
-
-.home-page .site-header nav a:hover {
-    color: #f8fdff;
-    background: rgba(73, 213, 255, .1);
-}
-
 .home-page main {
     position: relative;
     z-index: 1;
-    padding-top: 0;
 }
 
-.game-hero {
-    position: relative;
-    overflow: hidden;
-    padding: 76px 0 58px;
+.landing-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    align-items: center;
+    min-height: min(58vh, 520px);
+    gap: clamp(28px, 6vw, 80px);
+    padding-block: clamp(42px, 8vw, 100px);
 }
 
-.hero-grid-glow {
-    position: absolute;
-    width: 430px;
-    height: 430px;
-    right: 5%;
-    top: 14%;
-    border-radius: 50%;
-    filter: blur(70px);
-    background: rgba(36, 207, 255, .075);
-}
-
-.hero-copy { position: relative; z-index: 2; }
-
-.game-hero h1 {
+.landing-intro h1 {
     margin: 0;
     color: #fff;
-    font-size: clamp(4.7rem, 10vw, 8.5rem);
-    line-height: .78;
+    font-size: clamp(3rem, 10vw, 7.4rem);
+    line-height: .95;
     letter-spacing: -.075em;
     font-weight: 900;
-    text-transform: uppercase;
-    text-shadow: 0 15px 50px rgba(0,0,0,.45);
 }
 
-.game-hero h1 span {
-    color: transparent;
-    -webkit-text-stroke: 1.5px #5ce7ff;
-    text-shadow: 0 0 34px rgba(61, 213, 255, .16);
+.landing-intro h1 span { color: #6eeaff; }
+
+.landing-intro p {
+    margin: 15px 0 0;
+    color: #a9bdcd;
+    line-height: 1.5;
+    font-size: clamp(1rem, 3vw, 1.3rem);
 }
 
-.hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 30px;
+.landing-features {
+    margin: 0;
+    border-block: 1px solid rgba(111, 208, 239, .19);
 }
 
-.home-page .footer { color: #4f6070; border-top: 1px solid rgba(255,255,255,.06); }
+.landing-features > div { padding: 16px 0; }
 
-@media (max-width: 620px) {
-    .home-page .header-inner { padding: 14px 0; }
-    .home-page .site-header nav a { padding: 5px 6px; font-size: .67rem; }
-    .game-hero { padding-top: 55px; }
-    .game-hero h1 { font-size: clamp(4rem, 22vw, 6rem); }
+.landing-features > div + div {
+    border-top: 1px solid rgba(111, 208, 239, .13);
 }
 
-@media screen and (max-width: 480px) {
-    .game-hero h1 { font-size: clamp(3rem, 16vw, 4.8rem); }
+.landing-features dt { color: #f4fbff; font-weight: 750; }
+.landing-features dd { margin: 5px 0 0; color: #a9bdcd; line-height: 1.45; }
+
+.home-page .footer { color: #8395a7; border-top: 1px solid rgba(255,255,255,.09); }
+
+@media (max-width: 760px) {
+    .landing-hero { grid-template-columns: 1fr; min-height: 0; }
 }
