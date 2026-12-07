@@ -118,7 +118,7 @@ function communityText(string $field, bool $required = true): string
         throw new DomainException('Enter text between 1 and 500 characters.');
     }
     $text = trim($value);
-    if (($required && $text === '') || mb_strlen($text) > 500) {
+    if (($required && $text === '') || preg_match('/\A.{0,500}\z/us', $text) !== 1) {
         throw new DomainException('Enter text between 1 and 500 characters.');
     }
     return $text;

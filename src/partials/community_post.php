@@ -3,11 +3,12 @@ $postId = (int) $post['MediaID'];
 $postUrl = communityUrl($feedQuery);
 $replies = $comments[$postId] ?? [];
 $isOwner = (int) $post['UserID'] === $userId;
+preg_match('/\A./us', $post['Username'], $initial);
 ?>
 <article class="panel community-post" id="post-<?= e($postId) ?>" tabindex="-1">
     <div class="community-post-header">
         <div class="community-author">
-            <span class="community-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($post['Username'], 0, 1))) ?></span>
+            <span class="community-avatar" aria-hidden="true"><?= e(strtoupper($initial[0] ?? '')) ?></span>
             <div>
                 <h3><?= e($post['Username']) ?></h3>
                 <time datetime="<?= e(str_replace(' ', 'T', $post['CreationDate'])) ?>"><?= e(date('M j, Y · g:i a', strtotime($post['CreationDate']))) ?></time>
