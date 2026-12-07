@@ -42,35 +42,49 @@ function handleCommunityPost(int $userId, array $feedQuery): never
                 break;
 
             case 'delete_media':
-                $post = oneRow('SELECT FilePath FROM Media WHERE MediaID = ? AND UserID = ?', [$mediaId, $userId]);
+                $post = oneRow('SELECT FilePath FROM Media WHERE MediaID = ? AND UserID = ? AND DeletedByAdminID IS NULL', [$mediaId, $userId]);
                 if (!$post) {
                     throw new DomainException('You can only delete your own posts.');
                 }
-                $stmt = db()->prepare('DELETE FROM Media WHERE MediaID = ? AND UserID = ?');
+                $stmt = db()->prepare('DELETE FROM Media WHERE MediaID = ? AND UserID = ? AND DeletedByAdminID IS NULL');
                 $stmt->execute([$mediaId, $userId]);
+                if (!$stmt->rowCount()) {
+                    throw new DomainException('This post is no longer available.');
+                }
                 communityDeleteUpload($post['FilePath']);
                 $mediaId = 0;
                 $flash = ['status', 'Post deleted.'];
                 break;
 
             case 'like':
-                $stmt = db()->prepare('INSERT INTO `Like` (UserID, MediaID) VALUES (?, ?) ON DUPLICATE KEY UPDATE LikeID = LikeID');
+                $stmt = db()->prepare('INSERT INTO `Like` (UserID, MediaID)
+                                      SELECT ?, MediaID FROM Media WHERE MediaID = ? AND DeletedByAdminID IS NULL
+                                      ON DUPLICATE KEY UPDATE LikeID = LikeID');
                 $stmt->execute([$userId, $mediaId]);
                 break;
 
             case 'unlike':
-                $stmt = db()->prepare('DELETE FROM `Like` WHERE UserID = ? AND MediaID = ?');
+                $stmt = db()->prepare('DELETE l FROM `Like` l JOIN Media p ON p.MediaID = l.MediaID
+                                      WHERE l.UserID = ? AND l.MediaID = ? AND p.DeletedByAdminID IS NULL');
                 $stmt->execute([$userId, $mediaId]);
                 break;
 
             case 'comment':
-                $stmt = db()->prepare('INSERT INTO `Comment` (CommentText, UserID, MediaID) VALUES (?, ?, ?)');
+                $stmt = db()->prepare('INSERT INTO `Comment` (CommentText, UserID, MediaID)
+                                      SELECT ?, ?, MediaID FROM Media WHERE MediaID = ? AND DeletedByAdminID IS NULL');
                 $stmt->execute([communityText('comment'), $userId, $mediaId]);
+                if (!$stmt->rowCount()) {
+                    throw new DomainException('This post is no longer available.');
+                }
                 break;
 
             case 'report':
-                $stmt = db()->prepare("INSERT INTO Report (Reason, Status, UserID, MediaID) VALUES (?, 'Pending', ?, ?)");
+                $stmt = db()->prepare("INSERT INTO Report (Reason, Status, UserID, MediaID)
+                                      SELECT ?, 'Pending', ?, MediaID FROM Media WHERE MediaID = ? AND DeletedByAdminID IS NULL");
                 $stmt->execute([communityText('reason'), $userId, $mediaId]);
+                if (!$stmt->rowCount()) {
+                    throw new DomainException('This post is no longer available.');
+                }
                 $flash = ['status', 'Report sent to the moderation queue.'];
                 break;
 

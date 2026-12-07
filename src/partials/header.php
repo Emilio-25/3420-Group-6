@@ -19,23 +19,14 @@ $pageStyles = ['style.css', ...($pageStyles ?? [])];
         <a class="brand" href="<?= e(homePath(currentRole())) ?>">StatTrax</a>
         <?php if ($auth): ?>
             <nav aria-label="Main navigation">
-                <a href="matches.php">Matches</a>
-                <?php if (currentRole() === 'user'): ?>
-                    <a href="profile.php#stats">Stats</a>
+                <?php if ($auth['role'] === 'admin'): ?>
+                    <a href="reports.php">Reports</a>
                 <?php else: ?>
-                    <a href="stats.php">Stats</a>
+                    <a href="matches.php">Matches</a>
+                    <a href="profile.php#stats">Stats</a>
+                    <a href="lookup.php">Player Lookup</a>
                 <?php endif; ?>
-                <a href="lookup.php">Player Lookup</a>
                 <a href="community.php">Community</a>
-                <?php if (currentRole() === 'admin'): ?>
-                    <details class="admin-tools">
-                        <summary>Admin Tools</summary>
-                        <div class="admin-tools-links">
-                            <a href="comments.php">Comments</a>
-                            <a href="reports.php">Reports</a>
-                        </div>
-                    </details>
-                <?php endif; ?>
             </nav>
         <?php endif; ?>
         <div class="account-zone">

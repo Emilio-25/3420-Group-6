@@ -10,7 +10,7 @@ StatTrax supports two user groups: **Player/User** and **Administrator**.
 
 **Player/User:** A player can log in with a StatTrax account, view only their own match history and performance statistics, create community media posts, delete their own media posts, report another user's post, and update their own profile. The player cannot access administrator moderation pages.
 
-**Administrator:** An administrator logs in through the Admin table and receives moderation controls. Administrators can view player match/stat information, review pending media reports, update report status, delete comments, and view the trigger/audit demonstration. Administrator-only pages reject player accounts.
+**Administrator:** An administrator logs in through the Admin table and receives moderation controls. Administrators can review media reports, update report status, and hide, restore, or delete posts and comments in Community and Reports. They can review the recorded reasons and moderators in Report Activity. Administrator-only pages reject player accounts.
 
 ### 5.1.2 - Screenshots and Walkthrough
 
@@ -23,7 +23,7 @@ Recommended screenshot sequence:
 6. Player Profile page showing UPDATE functionality.
 7. Administrator dashboard after login.
 8. Admin Pending Reports page and status UPDATE.
-9. Admin Comment Control page and DELETE stored procedure.
+9. Admin deleting a comment in its Community thread or reported-post preview with the DELETE stored procedure.
 10. Report Activity page and ReportHistory audit rows.
 11. CSV download or browser Print/Save PDF result.
 
@@ -40,7 +40,7 @@ StatTrax reuses the Phase 4 database logic throughout the GUI.
 
 **Stored Procedures**
 - `CreateMediaPost`: called from the player Community page when a new media post is created.
-- `DeleteComment`: called from the administrator Comment Control page.
+- `DeleteComment`: called when an administrator deletes a comment in Community or Reports.
 - `UpdateReportStatus`: called from the administrator Moderation Queue.
 - `GetPlayerStatistics`: called from the Player Analytics page for date-range aggregate statistics.
 
@@ -68,4 +68,4 @@ The interface includes responsive tables, form controls, role badges, validation
 3. **Aggregate + grouping report:** Champion Performance groups PlayerStat by Champion and calculates averages, wins, and win rate.
 4. **Exportable report:** CSV download and browser Print/Save PDF.
 5. **Database programming:** GUI invokes Phase 4 views, stored procedures, and triggers.
-6. **All database tables:** User, Admin, Match, PlayerStat, Media, Comment, Like, Report, and ReportHistory are used directly or indirectly.
+6. **All database tables:** User, Admin, Match, PlayerStat, Media, Comment, Like, Report, ReportHistory, and ModerationAudit are used directly or indirectly.

@@ -53,7 +53,7 @@ Demo users have fake PUUIDs, so they see the "Link" form; linking a real Riot ID
 
 For an existing database, apply `database/06_community_feed.sql` using its configured database name. The migration is safe to rerun. A fresh install already includes the feed schema.
 
-Players can edit captions on their own posts. Admins can delete a comment from its row in **Admin Tools → Comments**.
+Players can edit captions on their own posts. Admins can hide, restore, or delete posts and comments in **Community** or in the reported post panel in **Reports**. **Report Activity** records the moderator and reason. For an existing database, apply `database/07_community_moderation.sql` after `database/06_community_feed.sql`. Fresh installs include both changes.
 
 Players can attach JPEG, PNG, WebP, GIF, MP4, or WebM files from Community. To share an imported match, use **Share to Community** in Match History. The feed serves uploads to signed-in users and keeps files outside the public document root.
 

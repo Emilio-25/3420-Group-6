@@ -2,9 +2,13 @@
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../src/community_uploads.php';
 requireLogin();
+$canModerate = currentRole() === 'admin';
 session_write_close();
 
-$row = oneRow('SELECT FilePath FROM Media WHERE MediaID = ?', [(int) ($_GET['id'] ?? 0)]);
+$row = oneRow(
+    'SELECT FilePath FROM Media WHERE MediaID = ?' . ($canModerate ? '' : ' AND DeletedByAdminID IS NULL'),
+    [(int) ($_GET['id'] ?? 0)]
+);
 $name = $row['FilePath'] ?? '';
 $type = communityUploadType($name);
 $path = communityUploadDirectory() . '/' . $name;

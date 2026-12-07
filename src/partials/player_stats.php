@@ -11,7 +11,7 @@ try {
     $range = statsReportRange($_REQUEST);
     $summary = statsPerformanceSummary($userId, $range);
     $grouped = statsChampionPerformance($userId, $range);
-    $exportQuery = http_build_query(['user_id' => $userId] + $range);
+    $exportQuery = http_build_query($range);
 } catch (DomainException $error) {
     $reportError = $error->getMessage();
 } catch (PDOException $error) {
@@ -21,26 +21,21 @@ try {
 ?>
 <section id="stats" class="profile-stats" aria-labelledby="stats-heading">
     <h2 id="stats-heading">Stats</h2>
-    <form method="get" action="<?= currentRole() === 'admin' ? 'stats.php' : 'profile.php#stats' ?>" class="panel no-print stats-date-range">
+    <form method="get" action="profile.php#stats" class="panel no-print stats-date-range">
         <div class="form-row">
-            <?php if (currentRole() === 'admin'): ?>
-            <label>User ID<input type="number" min="1" name="user_id" value="<?= e($userId) ?>"></label>
-            <?php endif; ?>
             <label>Start date<input type="date" name="start_date" value="<?= e($start) ?>" required></label>
             <label>End date<input type="date" name="end_date" value="<?= e($end) ?>" required></label>
         </div>
         <div class="inline-actions">
             <button type="submit">Generate Report</button>
-            <?php if (currentRole() === 'user'): ?>
-                <?php $today = new DateTimeImmutable('today'); ?>
-                <?php foreach ([7, 30] as $days): ?>
-                    <?php $preset = [
-                        'start_date' => $today->modify('-' . ($days - 1) . ' days')->format('Y-m-d'),
-                        'end_date' => $today->format('Y-m-d'),
-                    ]; ?>
-                    <a class="game-btn secondary" href="profile.php?<?= e(http_build_query($preset)) ?>#stats">Last <?= e($days) ?> days</a>
-                <?php endforeach; ?>
-            <?php endif; ?>
+            <?php $today = new DateTimeImmutable('today'); ?>
+            <?php foreach ([7, 30] as $days): ?>
+                <?php $preset = [
+                    'start_date' => $today->modify('-' . ($days - 1) . ' days')->format('Y-m-d'),
+                    'end_date' => $today->format('Y-m-d'),
+                ]; ?>
+                <a class="game-btn secondary" href="profile.php?<?= e(http_build_query($preset)) ?>#stats">Last <?= e($days) ?> days</a>
+            <?php endforeach; ?>
         </div>
     </form>
     <?php if ($reportError): ?><div class="notice error" role="alert"><?= e($reportError) ?></div><?php endif; ?>

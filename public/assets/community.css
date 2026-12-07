@@ -182,3 +182,26 @@
 }
 
 .community-composer-panel[open] > summary { margin-bottom: 10px; }
+
+.moderation-controls { margin-top: 8px; }
+.moderation-controls summary { cursor: pointer; width: fit-content; }
+.moderation-controls form { margin-top: 8px; }
+.moderation-controls textarea { min-height: 70px; }
+.moderation-controls button { justify-self: start; }
+
+.moderation-hidden {
+    display: inline-flex;
+    width: fit-content;
+    padding: 3px 7px;
+    border: 1px solid rgba(255,190,80,.38);
+    border-radius: 5px;
+    color: #ffd48b;
+    font-size: .75rem;
+}
+
+.moderation-comment-list { list-style: none; padding: 0; }
+.moderation-comment-list li {
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}

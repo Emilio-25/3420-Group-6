@@ -46,10 +46,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $reports = [];
 $report = null;
 $history = [];
+$reportedComments = [];
 $nextBefore = null;
 try {
     if ($viewHistory) {
-        $history = moderationHistory($reportId);
+        $history = moderationHistory($reportId, 50, (int) ($reportId ? (moderationReport($reportId)['MediaID'] ?? 0) : 0));
     } else {
         $reports = moderationReports($filter, $before);
         if (count($reports) > REPORT_PAGE_SIZE) {
@@ -58,7 +59,10 @@ try {
         }
         if ($reportId) {
             $report = moderationReport($reportId);
-            $history = moderationHistory($reportId);
+            $history = moderationHistory($reportId, 50, (int) ($report['MediaID'] ?? 0));
+            if ($report) {
+                $reportedComments = moderationReportComments((int) $report['MediaID']);
+            }
         }
     }
 } catch (PDOException $exception) {
@@ -129,14 +133,36 @@ require __DIR__ . '/../src/partials/header.php';
                     <section class="panel moderation-post">
                         <h2>Reported Post</h2>
                         <strong><?= e($report['Username']) ?></strong>
+                        <?php if ($report['DeletedByAdminID'] !== null): ?><small class="moderation-hidden">Hidden post</small><?php endif; ?>
                         <?php if ($report['Description'] !== null && $report['Description'] !== ''): ?>
                             <p class="community-caption"><?= e($report['Description']) ?></p>
                         <?php endif; ?>
                         <?php if ($report['Champion']): ?>
                             <?php $matchCard = $report; require __DIR__ . '/../src/partials/community_match.php'; ?>
                         <?php endif; ?>
-                        <?php $post = $report; require __DIR__ . '/../src/partials/community_attachment.php'; ?>
-                        <a href="community.php?before=<?= e((int) $report['MediaID'] + 1) ?>#post-<?= e($report['MediaID']) ?>">Open in Community</a>
+                        <?php
+                        $post = $report;
+                        require __DIR__ . '/../src/partials/community_attachment.php';
+                        $canModerate = true;
+                        $moderationReportId = $reportId;
+                        $moderationMediaId = (int) $report['MediaID'];
+                        $moderationItemId = $moderationMediaId;
+                        $moderationType = 'post';
+                        $moderationHidden = $report['DeletedByAdminID'] !== null;
+                        $moderationQuery = $listParams;
+                        require __DIR__ . '/../src/partials/moderation_controls.php';
+                        ?>
+                        <a href="community.php?before=<?= e($moderationMediaId + 1) ?>&amp;post=<?= e($moderationMediaId) ?>#post-<?= e($moderationMediaId) ?>">Open thread in Community</a>
+                        <h3>Recent replies</h3>
+                        <?php if ($reportedComments): ?>
+                            <ul class="moderation-comment-list">
+                                <?php foreach ($reportedComments as $reply): ?>
+                                    <?php require __DIR__ . '/../src/partials/community_reply.php'; ?>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php else: ?>
+                            <p>No comments on this post.</p>
+                        <?php endif; ?>
                     </section>
                 <?php else: ?>
                     <p class="notice">This report is no longer available. Its recorded activity is shown below.</p>

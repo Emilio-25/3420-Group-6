@@ -13,10 +13,10 @@ Implemented with `public/login.php` and session-based authorization.
 
 ### Administrator
 - Logs in with Admin email + password.
-- Reads player match/stat data.
+- Reviews shared match cards as context for community moderation. Private match history, stats, and CSV export are player-only.
 - Reviews pending reports.
 - Updates report status with `UpdateReportStatus`.
-- Deletes comments from their rows with `DeleteComment`.
+- Hides, restores, or deletes posts and comments in Community or Reports. Comment deletion uses `DeleteComment`.
 - Reviews report history and opens Report Activity from the moderation inbox.
 
 ## Requirement 2 — CRUD data operations
@@ -48,6 +48,7 @@ The GUI uses Phase 4 database objects:
 - `Like`: engagement view
 - `Report`: player reporting and admin moderation
 - `ReportHistory`: trigger audit display
+- `ModerationAudit`: moderator, reason, and action on a post or comment
 
 ## Evidence to capture for the report
 1. Login screen with User/Admin role selector.

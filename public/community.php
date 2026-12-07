@@ -8,6 +8,7 @@ $pageStyles = ['community.css'];
 $pageTitle = 'Community';
 
 $userId = currentUserId();
+$canModerate = currentRole() === 'admin';
 $before = max(0, (int) ($_GET['before'] ?? 0));
 $selectedPost = max(0, (int) ($_GET['post'] ?? 0));
 $editPost = max(0, (int) ($_GET['edit'] ?? 0));
@@ -43,7 +44,7 @@ try {
         }
     }
     ['posts' => $posts, 'comments' => $comments, 'nextBefore' => $nextBefore] =
-        communityFeedPage($userId, $before, $selectedPost, $myPosts, $filter);
+        communityFeedPage($userId, $before, $selectedPost, $myPosts, $filter, $canModerate);
 } catch (Throwable $error) {
     error_log('[StatTrax Community] ' . $error->getMessage());
     $flash = ['type' => 'error', 'message' => 'Could not load the community feed.'];

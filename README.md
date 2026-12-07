@@ -59,7 +59,7 @@ Then open `http://localhost:8000`.
 - `community.php` — community CRUD / reporting
 - `profile.php` — user-only profile update
 - `reports.php` — admin-only moderation queue
-- `comments.php` — admin-only DeleteComment procedure
+- `community.php` and `reports.php` — contextual admin actions for posts and comments
 - `reports.php?view=history` — admin-only report activity
 
 ## Final supplemental database dump

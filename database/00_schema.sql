@@ -6,6 +6,7 @@ USE stattrax;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS ModerationAudit;
 DROP TABLE IF EXISTS ReportHistory;
 DROP TABLE IF EXISTS `Like`;
 DROP TABLE IF EXISTS `Comment`;
@@ -77,6 +78,10 @@ CREATE TABLE `Comment` (
     CreationDate DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UserID INT NOT NULL,
     MediaID INT NOT NULL,
+    HiddenByAdminID INT NULL,
+    CONSTRAINT fk_comment_hidden_admin
+        FOREIGN KEY (HiddenByAdminID) REFERENCES `Admin`(AdminID)
+        ON UPDATE CASCADE ON DELETE SET NULL,
     CONSTRAINT fk_comment_user
         FOREIGN KEY (UserID) REFERENCES `User`(UserID)
         ON UPDATE CASCADE ON DELETE CASCADE,
@@ -150,4 +155,18 @@ CREATE TABLE ReportHistory (
     OldStatus VARCHAR(30) NULL,
     NewStatus VARCHAR(30) NULL,
     ChangedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- Target IDs are retained when posts, comments, or reports are deleted.
+CREATE TABLE ModerationAudit (
+    AuditID BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    MediaID INT NOT NULL,
+    CommentID INT NULL,
+    ReportID INT NULL,
+    AdminEmail VARCHAR(120) NOT NULL,
+    ActionType VARCHAR(12) NOT NULL,
+    Reason VARCHAR(500) NOT NULL,
+    ChangedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX ix_moderation_report (ReportID, ChangedAt),
+    INDEX ix_moderation_media (MediaID, ChangedAt)
 ) ENGINE=InnoDB;

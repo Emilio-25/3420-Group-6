@@ -33,20 +33,9 @@ CREATE PROCEDURE DeleteComment(
     IN p_CommentID INT
 )
 BEGIN
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    DELETE FROM `Comment`
-    WHERE CommentID = p_CommentID;
-
+    -- The single DELETE is atomic. Callers can include it in a larger transaction.
+    DELETE FROM `Comment` WHERE CommentID = p_CommentID;
     SELECT ROW_COUNT() AS RowsDeleted;
-
-    COMMIT;
 END$$
 
 CREATE PROCEDURE UpdateReportStatus(

@@ -42,7 +42,7 @@ JOIN `User` AS u
 LEFT JOIN `Like` AS l
     ON m.MediaID = l.MediaID
 LEFT JOIN `Comment` AS c
-    ON m.MediaID = c.MediaID
+    ON m.MediaID = c.MediaID AND c.HiddenByAdminID IS NULL
 GROUP BY
     m.MediaID,
     m.Description,

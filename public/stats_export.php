@@ -1,9 +1,9 @@
 <?php
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../src/stats_report.php';
-requireLogin();
+requireRole('user');
 
-$userId = currentRole() === 'user' ? currentUserId() : (int)($_GET['user_id'] ?? 1);
+$userId = currentUserId();
 try {
     $rows = statsChampionPerformance($userId, statsReportRange($_GET));
 } catch (DomainException $error) {

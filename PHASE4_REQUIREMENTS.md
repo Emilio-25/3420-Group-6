@@ -13,7 +13,7 @@ This file maps the assignment requirements to the included implementation.
 
 ## 4.3 Stored Procedures - at least 4
 1. INSERT: `CreateMediaPost` - demonstrated by `public/community.php`
-2. DELETE: `DeleteComment` - demonstrated by `public/comments.php`
+2. DELETE: `DeleteComment` - used by admin moderation actions in Community and Reports
 3. UPDATE: `UpdateReportStatus` - demonstrated by `public/reports.php`
 4. Statistical/time-range: `GetPlayerStatistics` - demonstrated by Stats in `public/profile.php` and `public/stats.php`
 

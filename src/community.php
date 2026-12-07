@@ -52,7 +52,7 @@ function updateCommunityCaption(int $userId, int $postId, string $caption): void
     $db->beginTransaction();
     try {
         $post = oneRow(
-            'SELECT FilePath, SharedMatchID FROM Media WHERE MediaID = ? AND UserID = ? FOR UPDATE',
+            'SELECT FilePath, SharedMatchID FROM Media WHERE MediaID = ? AND UserID = ? AND DeletedByAdminID IS NULL FOR UPDATE',
             [$postId, $userId]
         );
         if (!$post) {
@@ -72,11 +72,11 @@ function updateCommunityCaption(int $userId, int $postId, string $caption): void
     }
 }
 
-function communityFeedPage(?int $userId, int $before, int $selectedPost, bool $myPosts, string $filter): array
+function communityFeedPage(?int $userId, int $before, int $selectedPost, bool $myPosts, string $filter, bool $includeHidden): array
 {
     $comments = [];
     $nextBefore = null;
-    $filters = [];
+    $filters = $includeHidden ? [] : ['p.DeletedByAdminID IS NULL'];
     $params = [$userId];
     if ($myPosts) {
         $filters[] = 'p.UserID = ?';
@@ -116,16 +116,24 @@ function communityFeedPage(?int $userId, int $before, int $selectedPost, bool $m
             $post['CommentCount'] = $engagement[$post['MediaID']]['CommentCount'] ?? 0;
         }
         unset($post);
+        $visibleReplies = $includeHidden ? '' : ' AND c.HiddenByAdminID IS NULL';
         $replies = allRows(
             "SELECT * FROM (
-                 SELECT c.MediaID, c.CommentID, c.CommentText, c.CreationDate, u.Username,
+                 SELECT c.MediaID, c.CommentID, c.CommentText, c.CreationDate, c.HiddenByAdminID, u.Username,
+                        COUNT(*) OVER (PARTITION BY c.MediaID) AS total_replies,
                         ROW_NUMBER() OVER (PARTITION BY c.MediaID ORDER BY c.CommentID DESC) AS reply_number
-                 FROM `Comment` c JOIN `User` u ON u.UserID = c.UserID WHERE c.MediaID IN ($placeholders)
+                 FROM `Comment` c JOIN `User` u ON u.UserID = c.UserID WHERE c.MediaID IN ($placeholders)$visibleReplies
              ) replies WHERE reply_number <= 20 OR MediaID = ? ORDER BY CommentID",
             [...array_column($posts, 'MediaID'), $selectedPost]
         );
         foreach ($replies as $reply) {
             $comments[$reply['MediaID']][] = $reply;
+        }
+        if ($includeHidden) {
+            foreach ($posts as &$post) {
+                $post['CommentCount'] = $comments[$post['MediaID']][0]['total_replies'] ?? 0;
+            }
+            unset($post);
         }
     }
     return ['posts' => $posts, 'comments' => $comments, 'nextBefore' => $nextBefore];

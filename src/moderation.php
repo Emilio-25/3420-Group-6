@@ -30,7 +30,7 @@ function moderationReport(int $reportId): ?array
 {
     return oneRow(
         'SELECT r.ReportID, r.Reason, r.CreationDate, r.Status, r.MediaID, reporter.Username AS Reporter,
-                p.Description, p.FilePath, author.Username,
+                p.Description, p.FilePath, p.DeletedByAdminID, author.Username,
                 m.GameMode, ps.Champion, ps.WinOrLoss, ps.Kills, ps.Deaths, ps.Assists
          FROM Report r
          JOIN `User` reporter ON reporter.UserID = r.UserID
@@ -43,12 +43,34 @@ function moderationReport(int $reportId): ?array
     );
 }
 
-function moderationHistory(int $reportId = 0, int $limit = 50): array
+function moderationReportComments(int $mediaId): array
 {
     return allRows(
-        'SELECT ReportID, ActionType, OldStatus, NewStatus, ChangedAt FROM ReportHistory'
-            . ($reportId ? ' WHERE ReportID = ?' : '')
-            . ' ORDER BY HistoryID DESC LIMIT ' . $limit,
-        $reportId ? [$reportId] : []
+        'SELECT c.CommentID, c.CommentText, c.HiddenByAdminID, u.Username
+         FROM `Comment` c JOIN `User` u ON u.UserID = c.UserID
+         WHERE c.MediaID = ? ORDER BY c.CommentID DESC LIMIT 30',
+        [$mediaId]
+    );
+}
+
+function moderationHistory(int $reportId = 0, int $limit = 50, int $mediaId = 0): array
+{
+    $reportFilter = $reportId ? ' WHERE ReportID = ?' : '';
+    $auditFilter = $reportId ? ' WHERE ReportID = ?' : '';
+    $params = $reportId ? [$reportId, $reportId] : [];
+    if ($reportId && $mediaId) {
+        $auditFilter .= ' OR (ReportID IS NULL AND MediaID = ?)';
+        $params[] = $mediaId;
+    }
+
+    return allRows(
+        'SELECT ReportID, ActionType, OldStatus, NewStatus, ChangedAt,
+                NULL AS MediaID, NULL AS CommentID, NULL AS AdminEmail, NULL AS Reason,
+                0 AS AuditEvent, HistoryID AS EventID FROM ReportHistory' . $reportFilter . '
+         UNION ALL
+         SELECT ReportID, ActionType, NULL, NULL, ChangedAt, MediaID, CommentID, AdminEmail, Reason,
+                1, AuditID FROM ModerationAudit' . $auditFilter . '
+         ORDER BY ChangedAt DESC, AuditEvent DESC, EventID DESC LIMIT ' . $limit,
+        $params
     );
 }

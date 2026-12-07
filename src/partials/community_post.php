@@ -3,6 +3,9 @@ $postId = (int) $post['MediaID'];
 $postUrl = communityUrl($feedQuery);
 $replies = $comments[$postId] ?? [];
 $isOwner = (int) $post['UserID'] === $userId;
+$moderationMediaId = $postId;
+$moderationReportId = 0;
+$moderationQuery = $feedQuery;
 preg_match('/\A./us', $post['Username'], $initial);
 ?>
 <article class="panel community-post" id="post-<?= e($postId) ?>" tabindex="-1">
@@ -36,6 +39,7 @@ preg_match('/\A./us', $post['Username'], $initial);
         <?php endif; ?>
     </div>
 
+    <?php if ($canModerate && $post['DeletedByAdminID'] !== null): ?><small class="moderation-hidden">Hidden post</small><?php endif; ?>
     <?php if ($isOwner && $editPost === $postId): ?>
         <form method="post" action="<?= e($postUrl) ?>">
             <?= formTokenField('community') ?>
@@ -55,6 +59,14 @@ preg_match('/\A./us', $post['Username'], $initial);
         <?php $matchCard = $post; require __DIR__ . '/community_match.php'; ?>
     <?php endif; ?>
     <?php require __DIR__ . '/community_attachment.php'; ?>
+    <?php if ($canModerate): ?>
+        <?php
+        $moderationType = 'post';
+        $moderationItemId = $postId;
+        $moderationHidden = $post['DeletedByAdminID'] !== null;
+        require __DIR__ . '/moderation_controls.php';
+        ?>
+    <?php endif; ?>
 
     <div class="community-reactions">
         <?php if ($userId): ?>
@@ -74,7 +86,7 @@ preg_match('/\A./us', $post['Username'], $initial);
             <?php if ($replies): ?>
                 <ul>
                     <?php foreach ($replies as $reply): ?>
-                        <li><strong><?= e($reply['Username']) ?></strong><p><?= e($reply['CommentText']) ?></p></li>
+                        <?php require __DIR__ . '/community_reply.php'; ?>
                     <?php endforeach; ?>
                 </ul>
             <?php elseif (!$userId): ?>
