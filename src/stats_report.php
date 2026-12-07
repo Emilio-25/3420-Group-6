@@ -28,7 +28,21 @@ function statsReportBoundary(mixed $value, bool $end): string
 
 function statsPerformanceSummary(int $userId, array $range): array
 {
-    return callProcedure('CALL GetPlayerStatistics(?, ?, ?)', [$userId, $range['start_date'], $range['end_date']]);
+    return allRows(
+        'SELECT ps.UserID,
+                COUNT(*) AS MatchesPlayed,
+                ROUND(AVG(ps.Kills), 2) AS AverageKills,
+                ROUND(AVG(ps.Deaths), 2) AS AverageDeaths,
+                ROUND(AVG(ps.Assists), 2) AS AverageAssists,
+                MAX(ps.Kills) AS HighestKills,
+                ROUND(AVG(ps.DamageDealt), 2) AS AverageDamage,
+                ROUND(AVG(ps.GoldEarned), 2) AS AverageGold
+         FROM PlayerStat ps
+         JOIN `Match` m ON m.MatchID = ps.MatchID
+         WHERE ps.UserID = ? AND m.RiotMatchID IS NOT NULL AND m.PlayedAt BETWEEN ? AND ?
+         GROUP BY ps.UserID',
+        [$userId, $range['start_date'], $range['end_date']]
+    );
 }
 
 function statsChampionPerformance(int $userId, array $range): array
@@ -43,7 +57,7 @@ function statsChampionPerformance(int $userId, array $range): array
                 ROUND(100 * SUM(CASE WHEN ps.WinOrLoss = \'Win\' THEN 1 ELSE 0 END) / COUNT(*),2) AS WinRate
          FROM PlayerStat ps
          JOIN `Match` m ON m.MatchID = ps.MatchID
-         WHERE ps.UserID = ? AND m.PlayedAt BETWEEN ? AND ?
+         WHERE ps.UserID = ? AND m.RiotMatchID IS NOT NULL AND m.PlayedAt BETWEEN ? AND ?
          GROUP BY ps.Champion
          ORDER BY Matches DESC, AverageKills DESC',
         [$userId, $range['start_date'], $range['end_date']]

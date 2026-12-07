@@ -11,7 +11,7 @@ try {
     $rows = allRows(
         'SELECT ' . $columns . ', m.RiotMatchID FROM PlayerMatchSummary summary
          JOIN `Match` m ON m.MatchID = summary.MatchID
-         WHERE summary.UserID = ? ORDER BY summary.PlayedAt DESC',
+         WHERE summary.UserID = ? AND m.RiotMatchID IS NOT NULL ORDER BY summary.PlayedAt DESC',
         [$viewerId]
     );
 } catch (Throwable $e) {
@@ -26,6 +26,7 @@ require __DIR__ . '/../src/partials/header.php';
 <table>
     <thead><tr><th>User</th><th>Match</th><th>Mode</th><th>Played</th><th>Champion</th><th>K/D/A</th><th>Damage</th><th>Gold</th><th>Result</th><th>Share</th></tr></thead>
     <tbody>
+    <?php if (!isset($error) && !$rows): ?><tr><td colspan="10">No Riot matches imported yet.</td></tr><?php endif; ?>
     <?php foreach ($rows as $r): ?>
         <tr>
             <td><?= e($r['Username']) ?></td>

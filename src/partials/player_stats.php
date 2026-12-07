@@ -63,7 +63,7 @@ try {
         <div class="table-wrap" tabindex="0" role="region" aria-label="Champion performance"><table>
             <thead><tr><th>Champion</th><th>Matches</th><th>Avg Kills</th><th>Avg Deaths</th><th>Avg Assists</th><th>Wins</th><th>Win Rate</th></tr></thead>
             <tbody>
-            <?php if (!$grouped): ?><tr><td colspan="7">No matches in this date range.</td></tr><?php endif; ?>
+            <?php if (!$grouped): ?><tr><td colspan="7">No Riot matches in this date range.</td></tr><?php endif; ?>
             <?php foreach ($grouped as $r): ?>
                 <tr><td><?= e($r['Champion']) ?></td><td><?= e($r['Matches']) ?></td><td><?= e($r['AverageKills']) ?></td><td><?= e($r['AverageDeaths']) ?></td><td><?= e($r['AverageAssists']) ?></td><td><?= e($r['Wins']) ?></td><td><?= e($r['WinRate']) ?>%</td></tr>
             <?php endforeach; ?>
