@@ -59,6 +59,10 @@ CREATE TABLE `Media` (
     CreationDate DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UserID INT NOT NULL,
     DeletedByAdminID INT NULL,
+    SharedMatchID INT NULL,
+    CONSTRAINT fk_media_shared_match
+        FOREIGN KEY (SharedMatchID) REFERENCES `Match`(MatchID)
+        ON UPDATE CASCADE ON DELETE SET NULL,
     CONSTRAINT fk_media_user
         FOREIGN KEY (UserID) REFERENCES `User`(UserID)
         ON UPDATE CASCADE ON DELETE CASCADE,

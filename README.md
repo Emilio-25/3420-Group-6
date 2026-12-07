@@ -50,7 +50,8 @@ Then open `http://localhost:8000`.
 - Password: `admin123`
 
 ## Main GUI pages
-- `index.php` — gamer-style dashboard
+- `index.php` — guest landing page and role-based home redirect
+- `admin_dashboard.php` — admin overview of open reports, engagement, and recent moderation
 - `login.php` — User/Admin authentication
 - `matches.php` — PlayerMatchSummary view
 - `stats.php` — aggregate + grouped player report
@@ -59,7 +60,7 @@ Then open `http://localhost:8000`.
 - `profile.php` — user-only profile update
 - `reports.php` — admin-only moderation queue
 - `comments.php` — admin-only DeleteComment procedure
-- `trigger_demo.php` — admin-only trigger/audit demonstration
+- `reports.php?view=history` — admin-only report activity
 
 ## Final supplemental database dump
 The assignment requires a real `mysqldump` output. Once your final database is populated, run:

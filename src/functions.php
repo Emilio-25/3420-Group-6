@@ -89,3 +89,12 @@ function currentAdminId(): ?int
 {
     return currentRole() === 'admin' ? (int)($_SESSION['auth']['id'] ?? 0) : null;
 }
+
+function homePath(?string $role): string
+{
+    return match ($role) {
+        'user' => 'profile.php',
+        'admin' => 'admin_dashboard.php',
+        default => 'index.php',
+    };
+}

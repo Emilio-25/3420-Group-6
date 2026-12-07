@@ -3,19 +3,25 @@ require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 $pageTitle = 'Player Match Summary';
 
-$username = trim($_GET['username'] ?? '');
-if (currentRole() === 'user') {
-    $username = currentUser()['display'];
-}
+$viewerId = currentUserId();
+$username = trim((string) ($_GET['username'] ?? ''));
+$columns = 'summary.Username, summary.MatchID, summary.GameMode, summary.PlayedAt, summary.Champion,
+            summary.Kills, summary.Deaths, summary.Assists, summary.DamageDealt, summary.GoldEarned, summary.WinOrLoss';
 
 try {
-    if ($username !== '') {
+    if ($viewerId !== null) {
         $rows = allRows(
-            'SELECT * FROM PlayerMatchSummary WHERE Username = ? ORDER BY PlayedAt DESC',
-            [$username]
+            'SELECT ' . $columns . ', m.RiotMatchID FROM PlayerMatchSummary summary
+             JOIN `Match` m ON m.MatchID = summary.MatchID
+             WHERE summary.UserID = ? ORDER BY summary.PlayedAt DESC',
+            [$viewerId]
         );
     } else {
-        $rows = allRows('SELECT * FROM PlayerMatchSummary ORDER BY PlayedAt DESC');
+        $rows = allRows(
+            'SELECT ' . $columns . ' FROM PlayerMatchSummary summary'
+                . ($username === '' ? '' : ' WHERE summary.Username = ?') . ' ORDER BY summary.PlayedAt DESC',
+            $username === '' ? [] : [$username]
+        );
     }
 } catch (Throwable $e) {
     $error = $e->getMessage();
@@ -35,9 +41,9 @@ require __DIR__ . '/../src/partials/header.php';
 <div class="notice">Showing matches for <?= e(currentUser()['display']) ?>.</div>
 <?php endif; ?>
 <?php if (isset($error)): ?><div class="notice error"><?= e($error) ?></div><?php endif; ?>
-<div class="table-wrap">
+<div class="table-wrap" tabindex="0" role="region" aria-label="Match history">
 <table>
-    <thead><tr><th>User</th><th>Match</th><th>Mode</th><th>Played</th><th>Champion</th><th>K/D/A</th><th>Damage</th><th>Gold</th><th>Result</th></tr></thead>
+    <thead><tr><th>User</th><th>Match</th><th>Mode</th><th>Played</th><th>Champion</th><th>K/D/A</th><th>Damage</th><th>Gold</th><th>Result</th><?php if (currentRole() === 'user'): ?><th>Share</th><?php endif; ?></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): ?>
         <tr>
@@ -50,6 +56,11 @@ require __DIR__ . '/../src/partials/header.php';
             <td><?= e($r['DamageDealt']) ?></td>
             <td><?= e($r['GoldEarned']) ?></td>
             <td><?= e($r['WinOrLoss']) ?></td>
+            <?php if (currentRole() === 'user'): ?>
+                <td><?php if ($r['RiotMatchID']): ?>
+                    <a href="community.php?match=<?= e($r['MatchID']) ?>">Share to Community</a>
+                <?php endif; ?></td>
+            <?php endif; ?>
         </tr>
     <?php endforeach; ?>
     </tbody>

@@ -1,12 +1,14 @@
 <?php
 /**
  * Player Lookup: check any League player's rank and recent games live from
- * the Riot API. Nothing is saved to the database.
+ * the Riot API. The latest successful lookup is cached in the session.
  * API calls per search: 1 (account) + 1 (rank) + 1 (match list) + up to RIOT_LOOKUP_COUNT.
  */
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../src/riot.php';
+require_once __DIR__ . '/../src/riot/PlayerLookup.php';
 requireLogin(); // keeps anonymous visitors from using up the API rate limit
+$pageStyles = ['stats.css'];
 $pageTitle = 'Player Lookup';
 
 $riotIdInput = trim((string)($_GET['riot_id'] ?? ''));
@@ -15,57 +17,17 @@ if (!isset(RiotApiClient::PLATFORMS[$platform])) {
     $platform = 'na1';
 }
 
-$error = null;
-$account = null;
-$ranks = [];
-$games = [];
-
-if ($riotIdInput !== '') {
-    $parsed = parseRiotId($riotIdInput);
-    if ($parsed === null) {
-        $error = 'Enter a Riot ID as GameName#TAG (for example Faker#KR1).';
-    } else {
-        try {
-            $api = riotClient($platform);
-            $account = $api->getAccountByRiotId($parsed[0], $parsed[1]);
-            $ranks = $api->getRankedEntries($account['puuid']);
-
-            foreach ($api->getMatchIds($account['puuid'], RIOT_LOOKUP_COUNT) as $matchId) {
-                $match = $api->getMatch($matchId);
-                $p = RiotSync::findParticipant($match['info']['participants'] ?? [], $account['puuid']);
-                if ($p === null) {
-                    continue;
-                }
-                $games[] = [
-                    'result'   => RiotSync::outcome($p),
-                    'champion' => $p['championName'] ?? 'Unknown',
-                    'level'    => (int)($p['champLevel'] ?? 0),
-                    'mode'     => RiotApiClient::queueName((int)($match['info']['queueId'] ?? 0)),
-                    'k'        => (int)($p['kills'] ?? 0),
-                    'd'        => (int)($p['deaths'] ?? 0),
-                    'a'        => (int)($p['assists'] ?? 0),
-                    'cs'       => (int)($p['totalMinionsKilled'] ?? 0) + (int)($p['neutralMinionsKilled'] ?? 0),
-                    'damage'   => (int)($p['totalDamageDealtToChampions'] ?? 0),
-                    'gold'     => (int)($p['goldEarned'] ?? 0),
-                    'duration' => (int)($match['info']['gameDuration'] ?? 0),
-                    'played'   => (int)(($match['info']['gameStartTimestamp'] ?? 0) / 1000),
-                ];
-            }
-        } catch (RiotApiException $e) {
-            $error = $e->getMessage();
-        }
-    }
-}
+['error' => $error, 'account' => $account, 'ranks' => $ranks, 'games' => $games] =
+    lookupRiotPlayer($riotIdInput, $platform);
 
 $wins = count(array_filter($games, fn($g) => $g['result'] === 'Win'));
 require __DIR__ . '/../src/partials/header.php';
 ?>
 <h1>Player Lookup</h1>
-<p>Search any League of Legends player by Riot ID. Results come live from the Riot API and are not saved.</p>
 
 <form method="get" class="panel">
     <div class="form-row">
-        <label>Riot ID<input name="riot_id" value="<?= e($riotIdInput) ?>" placeholder="GameName#TAG" maxlength="40" required></label>
+        <label>Riot ID<input name="riot_id" value="<?= e($riotIdInput) ?>" placeholder="GameName#TAG" pattern="<?= e(RIOT_ID_INPUT_PATTERN) ?>" title="<?= e(RIOT_ID_FORMAT_MESSAGE) ?>" required></label>
         <label>Server<select name="platform"><?= riotPlatformOptions($platform) ?></select></label>
     </div>
     <button type="submit">Search</button>
@@ -76,7 +38,7 @@ require __DIR__ . '/../src/partials/header.php';
 <?php if ($account): ?>
 <section class="report-block">
     <div class="report-heading">
-        <div><span class="section-kicker">PLAYER</span><h2><?= e($account['gameName'] ?? '') ?>#<?= e($account['tagLine'] ?? '') ?></h2></div>
+        <div><h2><?= e($account['gameName'] ?? '') ?>#<?= e($account['tagLine'] ?? '') ?></h2></div>
     </div>
     <div class="metric-grid">
         <div class="metric-tile"><span>Server</span><strong><?= e(riotPlatformLabel($platform)) ?></strong></div>
@@ -94,11 +56,11 @@ require __DIR__ . '/../src/partials/header.php';
 </section>
 
 <section class="panel report-block">
-    <div class="report-heading"><div><span class="section-kicker">LIVE FROM RIOT</span><h2>Recent Games</h2></div></div>
+    <div class="report-heading"><div><h2>Recent Games</h2></div></div>
     <?php if (!$games): ?>
         <p>No recent games found.</p>
     <?php else: ?>
-    <div class="table-wrap"><table>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Recent games"><table>
         <thead><tr><th>Result</th><th>Champion</th><th>Mode</th><th>K/D/A</th><th>KDA</th><th>CS</th><th>Damage</th><th>Gold</th><th>Length</th><th>Played</th></tr></thead>
         <tbody>
         <?php foreach ($games as $g): ?>

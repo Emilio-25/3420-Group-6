@@ -2,30 +2,26 @@
 require_once __DIR__ . '/bootstrap.php';
 
 if (isLoggedIn()) {
-    header('Location: index.php');
+    header('Location: ' . homePath(currentRole()));
     exit;
 }
 
+$pageStyles = ['account-access.css'];
 $pageTitle = 'Administrator Login';
 $bodyClass = 'auth-page';
 $email = trim((string)($_POST['email'] ?? ''));
-$next = basename((string)($_GET['next'] ?? $_POST['next'] ?? 'index.php'));
+$next = basename((string)($_GET['next'] ?? $_POST['next'] ?? homePath('admin')));
 
 if (!preg_match('/^[A-Za-z0-9_-]+\.php$/', $next)) {
-    $next = 'index.php';
-}
-
-if (empty($_SESSION['admin_login_csrf'])) {
-    $_SESSION['admin_login_csrf'] = bin2hex(random_bytes(32));
+    $next = homePath('admin');
 }
 
 $error = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $submittedToken = (string)($_POST['csrf_token'] ?? '');
     $password = (string)($_POST['password'] ?? '');
 
-    if (!hash_equals($_SESSION['admin_login_csrf'], $submittedToken)) {
+    if (!validFormToken('admin_login', $_POST['csrf_token'] ?? null)) {
         $error = 'Your login session expired. Refresh the page and try again.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
         $error = 'Enter your administrator email and password.';
@@ -59,34 +55,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 require __DIR__ . '/../src/partials/header.php';
 ?>
-<section class="auth-shell admin-auth-shell">
-    <div class="auth-copy">
-        <span class="section-kicker admin-kicker">ADMINISTRATOR ACCESS</span>
-        <h1>Control Room</h1>
-        <p>
-            Administrator access is reserved for StatTrax moderation and database
-            demonstration tools.
-        </p>
-
-        <div class="credential-card admin-access-card">
-            <strong>Admin tools</strong>
-            <span>Report queue · comments · trigger audit · moderation</span>
-        </div>
-
-        <div class="auth-copy-actions">
-            <span>Not an administrator?</span>
-            <a href="login.php">Return to player login →</a>
-        </div>
-    </div>
-
+<section class="auth-shell" aria-labelledby="auth-heading">
     <form method="post" class="panel auth-panel admin-auth-panel" autocomplete="on">
         <input type="hidden" name="next" value="<?= e($next) ?>">
-        <input type="hidden" name="csrf_token" value="<?= e($_SESSION['admin_login_csrf']) ?>">
+        <?= formTokenField('admin_login') ?>
 
-        <div class="auth-panel-heading">
-            <span class="section-kicker admin-kicker">RESTRICTED</span>
-            <h2>Admin Login</h2>
-        </div>
+        <h1 id="auth-heading">Admin Login</h1>
 
         <label for="email">Administrator email
             <input
@@ -118,7 +92,7 @@ require __DIR__ . '/../src/partials/header.php';
         <button type="submit" class="admin-login-button">Administrator Login</button>
 
         <div class="auth-form-links">
-            <a href="login.php">← Player login</a>
+            <a href="login.php">Player login</a>
         </div>
     </form>
 </section>

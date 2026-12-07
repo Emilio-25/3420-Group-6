@@ -1,0 +1,12 @@
+#riot-api { scroll-margin-top: 100px; }
+
+.riot-key-display {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 20px;
+}
+
+.riot-key-display input { font-family: ui-monospace, monospace; }
+.riot-key-display .notice { grid-column: 1 / -1; margin: 0; }

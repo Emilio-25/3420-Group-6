@@ -1,0 +1,120 @@
+.home-page {
+    min-height: 100vh;
+    color: #eef7ff;
+    background:
+        radial-gradient(circle at 15% 10%, rgba(0, 229, 255, .13), transparent 28rem),
+        radial-gradient(circle at 88% 18%, rgba(139, 92, 246, .14), transparent 28rem),
+        linear-gradient(180deg, #05070c 0%, #080d16 45%, #05070b 100%);
+}
+
+.home-page::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: .16;
+    background-image:
+        linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: linear-gradient(to bottom, black, transparent 82%);
+}
+
+.home-page .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(4, 8, 14, .82);
+    border-bottom: 1px solid rgba(77, 220, 255, .16);
+    backdrop-filter: blur(16px);
+}
+
+.home-page .header-inner { min-height: 72px; }
+
+.home-page .brand {
+    font-size: 1.45rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 0 24px rgba(56, 189, 248, .45);
+}
+
+.home-page .site-header nav { gap: 8px; }
+
+.home-page .site-header nav a {
+    padding: 8px 10px;
+    border-radius: 6px;
+    color: #a9b9c9;
+    font-size: .86rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    transition: .18s ease;
+}
+
+.home-page .site-header nav a:hover {
+    color: #f8fdff;
+    background: rgba(73, 213, 255, .1);
+}
+
+.home-page main {
+    position: relative;
+    z-index: 1;
+    padding-top: 0;
+}
+
+.game-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 76px 0 58px;
+}
+
+.hero-grid-glow {
+    position: absolute;
+    width: 430px;
+    height: 430px;
+    right: 5%;
+    top: 14%;
+    border-radius: 50%;
+    filter: blur(70px);
+    background: rgba(36, 207, 255, .075);
+}
+
+.hero-copy { position: relative; z-index: 2; }
+
+.game-hero h1 {
+    margin: 0;
+    color: #fff;
+    font-size: clamp(4.7rem, 10vw, 8.5rem);
+    line-height: .78;
+    letter-spacing: -.075em;
+    font-weight: 900;
+    text-transform: uppercase;
+    text-shadow: 0 15px 50px rgba(0,0,0,.45);
+}
+
+.game-hero h1 span {
+    color: transparent;
+    -webkit-text-stroke: 1.5px #5ce7ff;
+    text-shadow: 0 0 34px rgba(61, 213, 255, .16);
+}
+
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 30px;
+}
+
+.home-page .footer { color: #4f6070; border-top: 1px solid rgba(255,255,255,.06); }
+
+@media (max-width: 620px) {
+    .home-page .header-inner { padding: 14px 0; }
+    .home-page .site-header nav a { padding: 5px 6px; font-size: .67rem; }
+    .game-hero { padding-top: 55px; }
+    .game-hero h1 { font-size: clamp(4rem, 22vw, 6rem); }
+}
+
+@media screen and (max-width: 480px) {
+    .game-hero h1 { font-size: clamp(3rem, 16vw, 4.8rem); }
+}

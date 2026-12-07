@@ -15,7 +15,7 @@ This file maps the assignment requirements to the included implementation.
 1. INSERT: `CreateMediaPost` - demonstrated by `public/community.php`
 2. DELETE: `DeleteComment` - demonstrated by `public/comments.php`
 3. UPDATE: `UpdateReportStatus` - demonstrated by `public/reports.php`
-4. Statistical/time-range: `GetPlayerStatistics` - demonstrated by `public/stats.php`
+4. Statistical/time-range: `GetPlayerStatistics` - demonstrated by Stats in `public/profile.php` and `public/stats.php`
 
 ## 4.4.1 Foreign Key Constraints
 - Defined in `database/00_schema.sql`
@@ -26,8 +26,7 @@ This file maps the assignment requirements to the included implementation.
 2. `ReportAfterUpdate`
 3. `ReportAfterDelete`
 
-All are defined in `database/03_triggers.sql` and demonstrated by `public/trigger_demo.php`.
-The audit table is `ReportHistory`.
+All are defined in `database/03_triggers.sql`. Players filing reports and admins changing their status produce INSERT and UPDATE entries in **Reports → Report Activity**. The SQL test sequence demonstrates DELETE on a disposable report. All three actions are recorded in `ReportHistory`.
 
 ## Evidence
 - `tests/phase4_test.sql` provides a complete SQL-only test sequence.

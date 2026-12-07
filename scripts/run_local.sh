@@ -9,4 +9,4 @@ export STATTRAX_DB_PASS="${STATTRAX_DB_PASS:-}"
 # Riot API key from developer.riotgames.com (dev keys expire every 24h). Do not commit it.
 export STATTRAX_RIOT_API_KEY="${STATTRAX_RIOT_API_KEY:-}"
 
-php -S localhost:8000 -t public
+php -d upload_max_filesize=20M -d post_max_size=22M -S localhost:8000 -t public

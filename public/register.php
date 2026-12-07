@@ -2,10 +2,11 @@
 require_once __DIR__ . '/bootstrap.php';
 
 if (isLoggedIn()) {
-    header('Location: index.php');
+    header('Location: ' . homePath(currentRole()));
     exit;
 }
 
+$pageStyles = ['account-access.css'];
 $pageTitle = 'Create Account';
 $bodyClass = 'auth-page';
 
@@ -13,16 +14,11 @@ $username = trim((string)($_POST['username'] ?? ''));
 $email = trim((string)($_POST['email'] ?? ''));
 $error = null;
 
-if (empty($_SESSION['register_csrf'])) {
-    $_SESSION['register_csrf'] = bin2hex(random_bytes(32));
-}
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $submittedToken = (string)($_POST['csrf_token'] ?? '');
     $password = (string)($_POST['password'] ?? '');
     $confirmPassword = (string)($_POST['confirm_password'] ?? '');
 
-    if (!hash_equals($_SESSION['register_csrf'], $submittedToken)) {
+    if (!validFormToken('register', $_POST['csrf_token'] ?? null)) {
         $error = 'Your registration session expired. Refresh the page and try again.';
     } elseif (!preg_match('/^[A-Za-z0-9_]{3,50}$/', $username)) {
         $error = 'Username must be 3–50 characters and use only letters, numbers, or underscores.';
@@ -62,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 unset($_SESSION['register_csrf']);
-                header('Location: index.php');
+                header('Location: ' . homePath(currentRole()));
                 exit;
             }
         } catch (PDOException $e) {
@@ -82,33 +78,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 require __DIR__ . '/../src/partials/header.php';
 ?>
-<section class="auth-shell">
-    <div class="auth-copy">
-        <span class="section-kicker">NEW PLAYER</span>
-        <h1>Join StatTrax</h1>
-        <p>
-            Create a player account to track match performance, generate analytics,
-            manage your profile, and join the community feed.
-        </p>
-
-        <div class="credential-card">
-            <strong>One account. Your stats.</strong>
-            <span>Player profile · match history · reports · community</span>
-        </div>
-
-        <div class="auth-copy-actions">
-            <span>Already have an account?</span>
-            <a href="login.php">Back to player login →</a>
-        </div>
-    </div>
-
+<section class="auth-shell" aria-labelledby="auth-heading">
     <form method="post" class="panel auth-panel" autocomplete="on">
-        <input type="hidden" name="csrf_token" value="<?= e($_SESSION['register_csrf']) ?>">
+        <?= formTokenField('register') ?>
 
-        <div class="auth-panel-heading">
-            <span class="section-kicker">CREATE ACCOUNT</span>
-            <h2>Player Registration</h2>
-        </div>
+        <h1 id="auth-heading">Create Player Account</h1>
 
         <label for="username">Username
             <input
@@ -168,7 +142,7 @@ require __DIR__ . '/../src/partials/header.php';
         <button type="submit">Create Player Account</button>
 
         <div class="auth-form-links">
-            <a href="login.php">Already registered? Login</a>
+            <a href="login.php">Player login</a>
         </div>
     </form>
 </section>

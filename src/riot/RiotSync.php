@@ -49,14 +49,63 @@ class RiotSync
         return $account;
     }
 
-    public function unlinkAccount(int $userId): void
+    /** Remove one player's Riot data while preserving games shared by other players. */
+    public static function unlinkAccount(PDO $db, int $userId): void
     {
-        $stmt = $this->db->prepare(
-            'UPDATE `User`
-                SET PUUID = NULL, RiotGameName = NULL, RiotTagLine = NULL, RiotLastSyncedAt = NULL
-              WHERE UserID = ?'
-        );
-        $stmt->execute([$userId]);
+        $db->beginTransaction();
+        try {
+            $lock = $db->prepare('SELECT UserID FROM `User` WHERE UserID = ? FOR UPDATE');
+            $lock->execute([$userId]);
+            if ($lock->fetchColumn() === false) {
+                throw new RuntimeException('This StatTrax account is no longer available.');
+            }
+
+            $imported = $db->prepare(
+                'SELECT m.MatchID FROM `Match` m
+                 JOIN PlayerStat ps ON ps.MatchID = m.MatchID
+                 WHERE ps.UserID = ? AND m.RiotMatchID IS NOT NULL
+                 ORDER BY m.MatchID FOR UPDATE'
+            );
+            $imported->execute([$userId]);
+            $matchIds = $imported->fetchAll(PDO::FETCH_COLUMN);
+
+            $db->prepare(
+                "UPDATE Media p JOIN `Match` m ON m.MatchID = p.SharedMatchID
+                 SET p.SharedMatchID = NULL,
+                     p.Description = CASE
+                         WHEN COALESCE(p.Description, '') = '' AND p.FilePath = '' THEN 'Shared match removed.'
+                         ELSE p.Description
+                     END
+                 WHERE p.UserID = ? AND m.RiotMatchID IS NOT NULL"
+            )->execute([$userId]);
+
+            $db->prepare(
+                'DELETE ps FROM PlayerStat ps JOIN `Match` m ON m.MatchID = ps.MatchID
+                 WHERE ps.UserID = ? AND m.RiotMatchID IS NOT NULL'
+            )->execute([$userId]);
+
+            foreach (array_chunk($matchIds, 500) as $batch) {
+                $placeholders = implode(', ', array_fill(0, count($batch), '?'));
+                $db->prepare(
+                    "DELETE FROM `Match` WHERE MatchID IN ($placeholders)
+                     AND NOT EXISTS (SELECT 1 FROM PlayerStat ps WHERE ps.MatchID = `Match`.MatchID)"
+                )->execute($batch);
+            }
+
+            $db->prepare(
+                'UPDATE `User`
+                 SET PUUID = NULL, RiotGameName = NULL, RiotTagLine = NULL,
+                     RiotPlatform = DEFAULT, RiotLastSyncedAt = NULL
+                 WHERE UserID = ?'
+            )->execute([$userId]);
+
+            $db->commit();
+        } catch (Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
     }
 
     /**
@@ -65,13 +114,15 @@ class RiotSync
      */
     public function syncMatches(int $userId, int $count = 20): array
     {
-        $stmt = $this->db->prepare('SELECT PUUID FROM `User` WHERE UserID = ?');
+        $stmt = $this->db->prepare('SELECT PUUID, RiotPlatform FROM `User` WHERE UserID = ?');
         $stmt->execute([$userId]);
-        $puuid = $stmt->fetchColumn();
+        $link = $stmt->fetch(PDO::FETCH_ASSOC);
+        $puuid = $link['PUUID'] ?? null;
         if (!$puuid) {
             throw new RuntimeException('Link your Riot account before syncing.');
         }
 
+        $platform = $link['RiotPlatform'];
         $matchIds = $this->api->getMatchIds($puuid, $count);
         $result   = ['checked' => count($matchIds), 'imported' => 0, 'skipped' => 0];
 
@@ -91,21 +142,22 @@ class RiotSync
             }
 
             $match = $this->api->getMatch($riotMatchId);
-            if ($this->storeMatch($userId, $puuid, $match)) {
+            if ($this->storeMatch($userId, $puuid, $platform, $match)) {
                 $result['imported']++;
             } else {
                 $result['skipped']++;
             }
         }
 
-        $this->db->prepare('UPDATE `User` SET RiotLastSyncedAt = NOW() WHERE UserID = ?')
-                 ->execute([$userId]);
+        $this->db->prepare(
+            'UPDATE `User` SET RiotLastSyncedAt = NOW() WHERE UserID = ? AND PUUID = ? AND RiotPlatform = ?'
+        )->execute([$userId, $puuid, $platform]);
 
         return $result;
     }
 
     /** Insert one match + this user's PlayerStat row in a transaction. */
-    private function storeMatch(int $userId, string $puuid, array $match): bool
+    private function storeMatch(int $userId, string $puuid, string $platform, array $match): bool
     {
         $info = $match['info'] ?? null;
         $riotMatchId = $match['metadata']['matchId'] ?? null;
@@ -126,6 +178,14 @@ class RiotSync
 
         $this->db->beginTransaction();
         try {
+            // A sync that was waiting on Riot must not restore data after unlinking.
+            $lock = $this->db->prepare('SELECT PUUID, RiotPlatform FROM `User` WHERE UserID = ? FOR UPDATE');
+            $lock->execute([$userId]);
+            $current = $lock->fetch(PDO::FETCH_ASSOC);
+            if (!$current || $current['PUUID'] !== $puuid || $current['RiotPlatform'] !== $platform) {
+                throw new RuntimeException('Your Riot account changed during sync. Refresh the page and try again.');
+            }
+
             // One Match row per Riot game, shared by every StatTrax user in it.
             // Result is stored from the first importer's point of view;
             // PlayerStat.WinOrLoss is always the per-player truth.
@@ -165,7 +225,9 @@ class RiotSync
             $this->db->commit();
             return true;
         } catch (Throwable $e) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $e;
         }
     }

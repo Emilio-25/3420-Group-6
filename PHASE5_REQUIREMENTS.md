@@ -9,20 +9,20 @@ Implemented with `public/login.php` and session-based authorization.
 - Creates media posts.
 - Deletes their own media posts.
 - Reports another user's media.
-- Updates only their own profile.
+- Updates only their own profile and post captions.
 
 ### Administrator
 - Logs in with Admin email + password.
 - Reads player match/stat data.
 - Reviews pending reports.
 - Updates report status with `UpdateReportStatus`.
-- Deletes comments with `DeleteComment`.
-- Runs the trigger demonstration / audit tools.
+- Deletes comments from their rows with `DeleteComment`.
+- Reviews report history and opens Report Activity from the moderation inbox.
 
 ## Requirement 2 — CRUD data operations
 - **Create:** User creates a Media row with `CreateMediaPost`; User can create a Report from the Community page.
 - **Read:** Match history, media engagement, reports, comments, and statistics are displayed in the GUI.
-- **Update:** User updates their own User profile; Admin updates Report status through `UpdateReportStatus`.
+- **Update:** User updates their own profile and post captions; Admin updates Report status through `UpdateReportStatus`.
 - **Delete:** User can delete their own Media row; Admin deletes Comment rows through `DeleteComment`.
 
 ## Requirement 3 — Aggregate/grouped report that is exportable
@@ -59,4 +59,4 @@ The GUI uses Phase 4 database objects:
 7. Player analytics page showing grouped champion report.
 8. Downloaded CSV or browser Print/Save PDF screen.
 9. Admin report moderation result.
-10. Trigger demo and ReportHistory rows.
+10. Report Activity showing an actual report and status change. Use the disposable SQL test for DELETE trigger evidence.

@@ -49,7 +49,7 @@ class RiotApiClient
     public function __construct(string $apiKey, string $platform = 'na1', int $maxRetries = 2)
     {
         if ($apiKey === '') {
-            throw new RiotApiException('Riot API key is not configured (set RIOT_API_KEY).', 0);
+            throw new RiotApiException('Riot API key is not configured. An admin can add it in Riot API Settings.', 0);
         }
         if (!isset(self::PLATFORMS[$platform])) {
             throw new InvalidArgumentException("Unknown platform: $platform");
@@ -113,6 +113,51 @@ class RiotApiClient
         );
     }
 
+    /** Fetch match details in groups of four, yielding in match-list order. */
+    public function getMatches(array $matchIds): iterable
+    {
+        foreach (array_chunk($matchIds, 4) as $batch) {
+            $multi = curl_multi_init();
+            $handles = [];
+            try {
+                foreach ($batch as $matchId) {
+                    $url = $this->regionalHost() . '/lol/match/v5/matches/' . rawurlencode($matchId);
+                    $handle = $this->createRequest($url);
+                    if (curl_multi_add_handle($multi, $handle) !== CURLM_OK) {
+                        throw new RiotApiException('Could not start Riot match lookup.');
+                    }
+                    $handles[] = $handle;
+                }
+
+                do {
+                    if (curl_multi_exec($multi, $running) !== CURLM_OK) {
+                        throw new RiotApiException('Could not complete Riot match lookup.');
+                    }
+                    if ($running && curl_multi_select($multi) === -1) {
+                        usleep(1000);
+                    }
+                } while ($running);
+
+                foreach ($handles as $handle) {
+                    $error = curl_error($handle);
+                    if ($error !== '') {
+                        throw new RiotApiException("Could not reach Riot API: $error");
+                    }
+
+                    yield self::decodeResponse(
+                        curl_multi_getcontent($handle),
+                        (int) curl_getinfo($handle, CURLINFO_HTTP_CODE)
+                    );
+                }
+            } finally {
+                foreach ($handles as $handle) {
+                    curl_multi_remove_handle($multi, $handle);
+                }
+                unset($multi);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
@@ -159,27 +204,19 @@ class RiotApiClient
 
         for ($attempt = 0; ; $attempt++) {
             $headers = [];
-            $ch = curl_init($url);
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT        => 10,
-                CURLOPT_HTTPHEADER     => [
-                    'X-Riot-Token: ' . $this->apiKey,
-                    'Accept: application/json',
-                ],
-                CURLOPT_HEADERFUNCTION => function ($ch, $line) use (&$headers) {
-                    $parts = explode(':', $line, 2);
-                    if (count($parts) === 2) {
-                        $headers[strtolower(trim($parts[0]))] = trim($parts[1]);
-                    }
-                    return strlen($line);
-                },
-            ]);
+            $ch = $this->createRequest($url);
+            curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($ch, $line) use (&$headers) {
+                $parts = explode(':', $line, 2);
+                if (count($parts) === 2) {
+                    $headers[strtolower(trim($parts[0]))] = trim($parts[1]);
+                }
+                return strlen($line);
+            });
 
             $body   = curl_exec($ch);
             $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $err    = curl_error($ch);
-            curl_close($ch);
+            unset($ch);
 
             if ($body === false) {
                 throw new RiotApiException("Could not reach Riot API: $err", 0);
@@ -192,16 +229,35 @@ class RiotApiClient
                 continue;
             }
 
-            if ($status >= 200 && $status < 300) {
-                $data = json_decode($body, true);
-                if (!is_array($data)) {
-                    throw new RiotApiException('Riot API returned invalid JSON.', $status);
-                }
-                return $data;
-            }
+            return self::decodeResponse($body, $status);
+        }
+    }
 
+    private function createRequest(string $url): CurlHandle
+    {
+        $handle = curl_init($url);
+        curl_setopt_array($handle, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_HTTPHEADER => [
+                'X-Riot-Token: ' . $this->apiKey,
+                'Accept: application/json',
+            ],
+        ]);
+        return $handle;
+    }
+
+    private static function decodeResponse(?string $body, int $status): array
+    {
+        if ($status < 200 || $status >= 300) {
             throw new RiotApiException(self::friendlyError($status), $status);
         }
+
+        $data = $body === null ? null : json_decode($body, true);
+        if (!is_array($data)) {
+            throw new RiotApiException('Riot API returned invalid JSON.', $status);
+        }
+        return $data;
     }
 
     private static function friendlyError(int $status): string

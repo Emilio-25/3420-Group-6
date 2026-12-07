@@ -24,7 +24,7 @@ Recommended screenshot sequence:
 7. Administrator dashboard after login.
 8. Admin Pending Reports page and status UPDATE.
 9. Admin Comment Control page and DELETE stored procedure.
-10. Trigger Demo page and ReportHistory audit rows.
+10. Report Activity page and ReportHistory audit rows.
 11. CSV download or browser Print/Save PDF result.
 
 ## 5.2 - GUI Programming
@@ -45,7 +45,7 @@ StatTrax reuses the Phase 4 database logic throughout the GUI.
 - `GetPlayerStatistics`: called from the Player Analytics page for date-range aggregate statistics.
 
 **Triggers**
-- `ReportAfterInsert`, `ReportAfterUpdate`, and `ReportAfterDelete` write audit records to `ReportHistory`. The application demonstrates these through the administrator Trigger Demo page. A normal player report submission also activates the INSERT trigger.
+- `ReportAfterInsert`, `ReportAfterUpdate`, and `ReportAfterDelete` write audit records to `ReportHistory`. A player report submission activates the INSERT trigger, and a status change in the moderation inbox activates the UPDATE trigger. Administrators see both in Report Activity. The disposable SQL test demonstrates the DELETE trigger.
 
 ### 5.2.2 - Application Layer Programming
 

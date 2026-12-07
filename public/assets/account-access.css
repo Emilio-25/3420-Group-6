@@ -1,0 +1,36 @@
+.auth-shell {
+    width: min(100%, 480px);
+    margin: clamp(12px, 6vw, 70px) auto;
+}
+
+.auth-shell .auth-panel { margin: 0; }
+
+body.auth-page .auth-panel h1 {
+    margin-bottom: 4px;
+    font-size: clamp(1.75rem, 5vw, 2.5rem);
+}
+
+.auth-form-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 16px;
+    margin-top: 4px;
+    font-size: .85rem;
+}
+
+.auth-form-links a {
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.auth-form-links a:hover { text-decoration: underline; }
+
+.admin-auth-panel {
+    border-color: rgba(155,124,255,.24) !important;
+}
+
+.admin-login-button {
+    background: linear-gradient(135deg, #a788ff, #7657df) !important;
+    color: #080511 !important;
+}
